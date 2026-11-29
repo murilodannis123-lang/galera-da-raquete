@@ -452,9 +452,15 @@ img{display:block;max-width:100%}
 .j-pain .ok-rank{font-size:12px;color:#8cf;margin-top:10px;min-height:16px}
 .j-dica{font-size:12px;color:rgba(255,255,255,.55);padding:0 14px calc(10px + env(safe-area-inset-bottom));text-align:center}
 
-.mais-conv{margin-top:6px;text-align:center}.ok-mais{text-align:center;margin:8px 0 0}
-.mais-conv button,.ok-mais button{background:none;border:0;padding:10px 6px;min-height:44px;font:inherit;font-size:14.5px;color:var(--tinta-2);cursor:pointer}
-.mais-conv b,.ok-mais b{color:var(--roxo);text-decoration:underline}
+.mais-conv,.ok-mais{margin:12px 0 0}
+.cta-mais{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;padding:12px 18px;border-radius:16px;cursor:pointer;
+  background:#fff;border:2.5px solid var(--roxo);color:var(--roxo);font-family:Oswald,sans-serif;font-weight:700;font-size:19px;letter-spacing:.04em;text-align:left;
+  box-shadow:0 6px 16px rgba(78,48,138,.18)}
+.cta-mais svg{width:30px;height:30px;flex:0 0 30px}
+.cta-mais .cta-txt{align-items:flex-start;line-height:1.05}
+.cta-mais .cta-txt small{color:var(--tinta-2);opacity:1;font-size:11.5px;letter-spacing:.08em;margin-top:5px}
+.cta-mais:active{transform:translateY(1px)}
+.cta-mais:focus-visible{outline:3px solid var(--bola,#d8f145);outline-offset:2px}
 .duvidas{margin-top:14px;text-align:center;font-size:14.5px;color:var(--tinta-2)}
 .duvidas b{color:var(--roxo)}
 .duvidas a{display:inline-flex;margin-top:8px;padding:9px 16px;border-radius:999px;background:#e9f7ef;color:var(--verde);font-weight:700;text-decoration:none;border:1px solid #bfe6cf}
@@ -600,7 +606,7 @@ img{display:block;max-width:100%}
     <p class="corra">Corra e garanta a sua!</p>
     <button class="cta vamos" id="bConfirmar" type="button"><svg><use href="#i-bola"/></svg><span class="cta-txt" id="bConfTxt">VAMOS!!!<small>Confirmar presença</small></span></button>
     <p class="ja-conf" id="jaConf" hidden></p>
-    <p class="mais-conv" id="maisConv"><button type="button" id="bMaisConv">Já se inscreveu e esqueceu alguém? <b>Adicionar convidados</b></button></p>
+    <p class="mais-conv" id="maisConv"><button class="cta-mais" type="button" id="bMaisConv"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span class="cta-txt">ADICIONAR CONVIDADOS<small>Já se inscreveu e esqueceu alguém?</small></span></button></p>
     <p class="duvidas" id="duvidas"></p>
   </section>
 
@@ -701,7 +707,7 @@ img{display:block;max-width:100%}
         <h4 id="okTit">VAMOS!!! Presença confirmada!</h4>
         <p id="okTxt"></p>
         <span class="espera-tag" id="okEspera" hidden></span>
-        <p class="ok-mais" id="okMais" hidden><button type="button" id="bOkMais">Esqueceu alguém? <b>Adicionar convidados</b></button></p>
+        <p class="ok-mais" id="okMais" hidden><button class="cta-mais" type="button" id="bOkMais"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span class="cta-txt">ADICIONAR CONVIDADOS<small>Já se inscreveu e esqueceu alguém?</small></span></button></p>
         <p class="ok-demo" id="okDemo" hidden>Prévia: esta confirmação é só de teste e não entrou na lista.</p>
       </div>
       <div class="pix" id="pixBox">
@@ -769,7 +775,7 @@ const CONFIG = {
 };
 
 /* ---------- se o celular guardou uma versão velha do convite, recarrega a nova ---------- */
-const VERSAO = "202611291104";
+const VERSAO = "202611291112";
 (async () => {
   try {
     const r = await fetch("versao.txt?t=" + Date.now(), { cache: "no-store" });
