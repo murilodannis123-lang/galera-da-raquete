@@ -452,6 +452,9 @@ img{display:block;max-width:100%}
 .j-pain .ok-rank{font-size:12px;color:#8cf;margin-top:10px;min-height:16px}
 .j-dica{font-size:12px;color:rgba(255,255,255,.55);padding:0 14px calc(10px + env(safe-area-inset-bottom));text-align:center}
 
+.mais-conv{margin-top:6px;text-align:center}.ok-mais{text-align:center;margin:8px 0 0}
+.mais-conv button,.ok-mais button{background:none;border:0;padding:10px 6px;min-height:44px;font:inherit;font-size:14.5px;color:var(--tinta-2);cursor:pointer}
+.mais-conv b,.ok-mais b{color:var(--roxo);text-decoration:underline}
 .duvidas{margin-top:14px;text-align:center;font-size:14.5px;color:var(--tinta-2)}
 .duvidas b{color:var(--roxo)}
 .duvidas a{display:inline-flex;margin-top:8px;padding:9px 16px;border-radius:999px;background:#e9f7ef;color:var(--verde);font-weight:700;text-decoration:none;border:1px solid #bfe6cf}
@@ -597,6 +600,7 @@ img{display:block;max-width:100%}
     <p class="corra">Corra e garanta a sua!</p>
     <button class="cta vamos" id="bConfirmar" type="button"><svg><use href="#i-bola"/></svg><span class="cta-txt" id="bConfTxt">VAMOS!!!<small>Confirmar presença</small></span></button>
     <p class="ja-conf" id="jaConf" hidden></p>
+    <p class="mais-conv" id="maisConv"><button type="button" id="bMaisConv">Já se inscreveu e esqueceu alguém? <b>Adicionar convidados</b></button></p>
     <p class="duvidas" id="duvidas"></p>
   </section>
 
@@ -664,9 +668,9 @@ img{display:block;max-width:100%}
       <p class="sub" style="color:var(--tinta-2);font-size:14px" id="confSub">Sábado, 05/12 às 18h30</p>
       <p class="aviso-fase" id="avisoFase" hidden></p>
       <form id="formConf" novalidate>
-        <div class="campo"><label for="cNome">Seu nome completo</label><input type="text" id="cNome" autocomplete="name" maxlength="80" placeholder="Ex.: Maria Souza"></div>
+        <div class="campo"><label for="cNome" id="lbNome">Seu nome completo</label><input type="text" id="cNome" autocomplete="name" maxlength="80" placeholder="Ex.: Maria Souza"></div>
         <div class="campo"><label for="cWhats">WhatsApp <span style="font-weight:500;color:var(--tinta-2)">(opcional)</span></label><input type="tel" id="cWhats" autocomplete="tel" maxlength="20" placeholder="(19) 99999-9999"></div>
-        <div class="campo"><span class="lb">Você é tenista inscrito no ranking?</span>
+        <div class="campo" id="campoTen"><span class="lb">Você é tenista inscrito no ranking?</span>
           <div class="seg" id="segTen">
             <button type="button" data-v="sim" aria-pressed="true">Sim, sou tenista<small>R$ 25</small></button>
             <button type="button" data-v="nao" aria-pressed="false">Não, sou convidado<small id="segNaoTxt">R$ 45</small></button>
@@ -677,7 +681,7 @@ img{display:block;max-width:100%}
           <div class="nomes-ten" id="nomesTen"></div>
           <p class="dica-ten" id="dicaTen" hidden>Esses tenistas já ficam confirmados junto com você e não precisam confirmar de novo.</p>
         </div>
-        <div class="campo"><span class="lb">Quantos agregados vão com você?</span>
+        <div class="campo"><span class="lb" id="lbAgreg">Quantos agregados vão com você?</span>
           <div class="agr">
             <div class="ag"><div><b>Família de 1º grau</b><small>Cônjuge, filhos, pais, irmãos · R$ 45 cada</small></div><div class="passo" data-k="familia"><button type="button" data-d="-1" aria-label="Menos familiares">−</button><output>0</output><button type="button" data-d="1" aria-label="Mais familiares">+</button></div></div>
             <div class="ag" id="agAmigos"><div><b>Amigos e conhecidos</b><small>R$ 45 cada</small><span class="tranca" id="amigosTranca" hidden>🔒 Libera em 10/11</span></div><div class="passo" data-k="amigos"><button type="button" data-d="-1" aria-label="Menos amigos">−</button><output>0</output><button type="button" data-d="1" aria-label="Mais amigos">+</button></div></div>
@@ -697,6 +701,7 @@ img{display:block;max-width:100%}
         <h4 id="okTit">VAMOS!!! Presença confirmada!</h4>
         <p id="okTxt"></p>
         <span class="espera-tag" id="okEspera" hidden></span>
+        <p class="ok-mais" id="okMais" hidden><button type="button" id="bOkMais">Esqueceu alguém? <b>Adicionar convidados</b></button></p>
         <p class="ok-demo" id="okDemo" hidden>Prévia: esta confirmação é só de teste e não entrou na lista.</p>
       </div>
       <div class="pix" id="pixBox">
@@ -764,7 +769,7 @@ const CONFIG = {
 };
 
 /* ---------- se o celular guardou uma versão velha do convite, recarrega a nova ---------- */
-const VERSAO = "202611161424";
+const VERSAO = "202611291104";
 (async () => {
   try {
     const r = await fetch("versao.txt?t=" + Date.now(), { cache: "no-store" });
@@ -1097,11 +1102,11 @@ const Pix = (() => {
 /* ---------- Confirmação ---------- */
 (() => {
   const f = $("fConf"), P = CONFIG.precos;
-  const st = { tenista: true, tenistas: 1, nomesTen: [], familia: 0, amigos: 0, criancas: 0, bebes: 0 };
+  const st = { tenista: true, tenistas: 1, nomesTen: [], familia: 0, amigos: 0, criancas: 0, bebes: 0, add: false };   // add: quem já se inscreveu incluindo mais convidados
   const LIM = { tenistas: [1, 6] };
   const lim = k => LIM[k] || [0, 15];
   function campoNomes() {                       // um campo de nome pra cada tenista além de você
-    const box = $("nomesTen"), precisa = st.tenista ? st.tenistas - 1 : 0;
+    const box = $("nomesTen"), precisa = st.tenista && !st.add ? st.tenistas - 1 : 0;
     while (box.children.length > precisa) box.lastChild.remove();
     while (box.children.length < precisa) {
       const n = box.children.length, lab = document.createElement("label"), inp = document.createElement("input");
@@ -1111,7 +1116,7 @@ const Pix = (() => {
       lab.append(document.createTextNode("Nome do " + (n + 2) + "º tenista"), inp); box.append(lab);
     }
     $("dicaTen").hidden = precisa === 0;
-    $("blocoTen").hidden = !st.tenista;
+    $("blocoTen").hidden = !st.tenista || st.add;
   }
   let enviando = false, espera = false;
   // Fase 1: só tenista confirma e não entra amigo
@@ -1125,18 +1130,22 @@ const Pix = (() => {
     $("jaConf").hidden = false;
     $("jaConf").textContent = "✓ " + c.nome.split(" ")[0] + ", sua presença já está confirmada (" + c.total + (c.total === 1 ? " pessoa" : " pessoas") + ").";
     if (c.valor) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Ver PIX"; b.onclick = () => verPix(c); $("jaConf").append(b); }
+    const m = document.createElement("button"); m.type = "button"; m.textContent = "+ Convidados"; m.onclick = () => abrirMais(c.nome); $("jaConf").append(m);
+    $("maisConv").hidden = true;
   };
   const verPix = c => {
     Musica.pausaForm();
     $("okTit").textContent = "Sua presença está confirmada!";
     $("okTxt").textContent = c.nome.split(" ")[0] + ", seguem os dados pra pagamento. Te esperamos no sábado, 05/12, às 18h30.";
     Pix.valor(c.valor); Pix.comprovante(c); $("pixBox").hidden = false; $("okEspera").hidden = true; $("okDemo").hidden = true;
+    $("okMais").hidden = false; $("bOkMais").onclick = () => abrirMais(c.nome);
     $("confForm").hidden = true; $("confOk").hidden = false; f.querySelector(".caixa").scrollTop = 0; f.hidden = false; document.body.style.overflow = "hidden";
   };
   const anterior = ls.get("gr-confirmado");
   if (anterior) mostraJa(anterior);
 
   const calc = () => {
+    if (st.add) return { pessoas: st.familia + st.amigos + st.criancas + st.bebes, valor: (st.familia + st.amigos) * P.visitante + st.criancas * P.crianca + st.bebes * P.bebe };
     const pessoas = (st.tenista ? st.tenistas : 1) + st.familia + st.amigos + st.criancas + st.bebes;
     const valor = (st.tenista ? st.tenistas * P.tenista : P.visitante) + (st.familia + st.amigos) * P.visitante + st.criancas * P.crianca + st.bebes * P.bebe;
     return { pessoas, valor };
@@ -1151,23 +1160,44 @@ const Pix = (() => {
     });
     const { pessoas, valor } = calc();
     campoNomes();
-    const lin = [[st.tenista ? (st.tenistas === 1 ? "Você (tenista do ranking)" : st.tenistas + "× tenistas do ranking (você + " + (st.tenistas - 1) + ")") : "Você (convidado)", st.tenista ? st.tenistas * P.tenista : P.visitante]];
+    const lin = st.add ? [] : [[st.tenista ? (st.tenistas === 1 ? "Você (tenista do ranking)" : st.tenistas + "× tenistas do ranking (você + " + (st.tenistas - 1) + ")") : "Você (convidado)", st.tenista ? st.tenistas * P.tenista : P.visitante]];
     if (st.familia) lin.push([st.familia + "× família de 1º grau", st.familia * P.visitante]);
     if (st.amigos) lin.push([st.amigos + (st.amigos === 1 ? "× amigo/conhecido" : "× amigos/conhecidos"), st.amigos * P.visitante]);
     if (st.criancas) lin.push([st.criancas + "× criança 6 a 10 anos", st.criancas * P.crianca]);
     if (st.bebes) lin.push([st.bebes + "× criança até 5 anos", 0]);
-    espera = API.on && pessoas > Vagas.restantes();
-    if (!enviando) $("bEnvTxt").innerHTML = espera ? "LISTA DE ESPERA<small>Entrar na fila por ordem de chegada</small>" : "VAMOS!!!<small>Confirmar presença</small>";
+    espera = !st.add && API.on && pessoas > Vagas.restantes();
+    if (!enviando) $("bEnvTxt").innerHTML = st.add ? "ADICIONAR<small>Incluir na minha inscrição</small>" : espera ? "LISTA DE ESPERA<small>Entrar na fila por ordem de chegada</small>" : "VAMOS!!!<small>Confirmar presença</small>";
     $("resumo").innerHTML = lin.map(([t, v]) => `<div class="ln"><span>${t}</span><span>${v ? reais(v) : "grátis"}</span></div>`).join("") +
-      `<div class="tot"><span>${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}</span><b>${reais(valor)}</b></div>`;
+      `<div class="tot"><span>${st.add && !pessoas ? "Escolha quem vai adicionar" : pessoas + " " + (pessoas === 1 ? "pessoa" : "pessoas") + (st.add ? " a mais" : "")}</span><b>${reais(valor)}</b></div>`;
   };
   document.querySelectorAll("#segTen button").forEach(b => b.onclick = () => { if (b.disabled) return; st.tenista = b.dataset.v === "sim"; pinta(); });
   document.querySelectorAll(".passo").forEach(p => p.querySelectorAll("button").forEach(b => b.onclick = () => {
     const k = p.dataset.k, [mn, mx] = lim(k); st[k] = Math.max(mn, Math.min(mx, st[k] + Number(b.dataset.d))); pinta();
     if (k === "tenistas" && Number(b.dataset.d) > 0) { const ult = $("nomesTen").lastElementChild; if (ult) ult.querySelector("input").focus(); }
   }));
+  // modo "adicionar convidados": some a parte de tenista e cobra só os novos
+  const modoAdd = (on, nome) => {
+    st.add = on;
+    $("campoTen").hidden = on;
+    $("hConf").textContent = on ? "Adicionar convidados" : "Confirmar presença";
+    $("confSub").textContent = on ? "Pra quem já se inscreveu e esqueceu alguém. Você paga só pelos novos." : "Sábado, 05/12 às 18h30";
+    $("lbNome").textContent = on ? "Nome usado na sua inscrição" : "Seu nome completo";
+    $("lbAgreg").textContent = on ? "Quem você quer adicionar?" : "Quantos agregados vão com você?";
+    if (on) { Object.assign(st, { familia: 0, amigos: 0, criancas: 0, bebes: 0 }); if (nome) $("cNome").value = nome; }
+  };
+  const abrirMais = nome => {
+    if (Vagas.encerrado()) return;
+    modoAdd(true, nome || (ls.get("gr-confirmado") || {}).nome || "");
+    Musica.pausaForm();
+    $("confForm").hidden = false; $("confOk").hidden = true; $("confErro").textContent = "";
+    f.hidden = false; document.body.style.overflow = "hidden"; f.querySelector(".caixa").scrollTop = 0; pinta();
+    setTimeout(() => (($("cNome").value ? null : $("cNome")) || document.querySelector('.passo[data-k="familia"] [data-d="1"]')).focus(), 350);
+  };
+  $("bMaisConv").onclick = () => abrirMais();
+  if (Vagas.encerrado()) $("maisConv").hidden = true;
   const abrir = () => {
     if (Vagas.encerrado()) return;
+    if (st.add) { modoAdd(false); $("formConf").reset(); }
     Musica.pausaForm();
     $("confForm").hidden = false; $("confOk").hidden = true; $("confErro").textContent = "";
     f.hidden = false; document.body.style.overflow = "hidden"; pinta();
@@ -1179,9 +1209,47 @@ const Pix = (() => {
   addEventListener("keydown", e => { if (e.key === "Escape" && !f.hidden) fechar(); });
   $("okEnq").onclick = () => { fechar(); $("enquete") && $("enquete").scrollIntoView({ behavior: "smooth" }); };
 
+  async function adiciona() {
+    const nome = $("cNome").value.trim().replace(/\s+/g, " ");
+    if (nome.length < 3 || !/\s/.test(nome)) { $("confErro").textContent = "Escreva o nome e sobrenome usados na inscrição."; $("cNome").focus(); return; }
+    const { pessoas, valor } = calc();
+    if (!pessoas) { $("confErro").textContent = "Escolha pelo menos 1 pessoa pra adicionar."; return; }
+    if (!Fase.amigosLiberados && st.amigos) { $("confErro").textContent = "Amigos e conhecidos só a partir de 10/11."; return; }
+    enviando = true; $("confErro").textContent = "";
+    const bt = $("bEnviar"); bt.disabled = true; $("bEnvTxt").textContent = "ENVIANDO...";
+    try {
+      const demo = !API.on;
+      const r = demo
+        ? await new Promise(ok => setTimeout(() => ok({ ok: true, total: pessoas, valor, titular: nome, demo: true }), 700))
+        : await API.post({ acao: "adicionar", nome, whats: $("cWhats").value.trim(), familia: st.familia, amigos: st.amigos, criancas: st.criancas, bebes: st.bebes });
+      if (r.vagas) Vagas.pinta({ ...r.vagas, minha: true });
+      if (!r.ok) { $("confErro").textContent = r.erro || "Não deu certo. Tente de novo."; return; }
+      const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios), det = [];
+      if (st.familia) det.push(plural(st.familia, "família", "família"));
+      if (st.amigos) det.push(plural(st.amigos, "amigo", "amigos"));
+      if (st.criancas) det.push(plural(st.criancas, "criança 6-10", "crianças 6-10"));
+      if (st.bebes) det.push(plural(st.bebes, "criança até 5", "crianças até 5"));
+      const tot = Number(r.total) || pessoas, val = Number(r.valor ?? valor) || 0;
+      const conf = { nome: r.titular || nome, total: tot, valor: val, detalhe: "convidados adicionais: " + det.join(", ") };
+      $("okDemo").hidden = !demo; $("okEspera").hidden = true; $("okMais").hidden = true;
+      $("pixBox").hidden = !val;
+      if (val) { Pix.valor(val); Pix.comprovante(conf); }
+      $("okTit").textContent = "Convidados adicionados!";
+      $("okTxt").textContent = nome.split(" ")[0] + ", " + (tot === 1 ? "1 pessoa foi incluída" : tot + " pessoas foram incluídas") + " na sua inscrição." + (val ? " Faça o PIX só do valor novo, abaixo." : " Criança até 5 anos não paga, então não tem nada a pagar.");
+      $("confForm").hidden = true; $("confOk").hidden = false; f.querySelector(".caixa").scrollTop = 0;
+      Object.assign(st, { familia: 0, amigos: 0, criancas: 0, bebes: 0 });
+      Confete.solta(2500, 60);
+    } catch (_) {
+      $("confErro").textContent = "A internet demorou pra responder. Confira se a sua inscrição já mostra os novos antes de tentar de novo.";
+    } finally {
+      enviando = false; bt.disabled = false; pinta();
+    }
+  }
+
   $("formConf").addEventListener("submit", async e => {
     e.preventDefault();
     if (enviando) return;
+    if (st.add) { adiciona(); return; }
     const nome = $("cNome").value.trim().replace(/\s+/g, " ");
     if (nome.length < 3 || !/\s/.test(nome)) { $("confErro").textContent = "Escreva seu nome e sobrenome."; $("cNome").focus(); return; }
     const { pessoas, valor } = calc();
@@ -1207,7 +1275,7 @@ const Pix = (() => {
         if (r.lotado) { espera = true; }
         return;
       }
-      $("pixBox").hidden = !!r.espera; $("okEspera").hidden = !r.espera;
+      $("pixBox").hidden = !!r.espera; $("okEspera").hidden = !r.espera; $("okMais").hidden = true;
       if (r.espera) {
         if (r.jaNaFila) r.posicao = r.posicao || 1;
         ls.set("gr-espera", { nome, posicao: r.posicao });
@@ -1226,7 +1294,8 @@ const Pix = (() => {
         $("okTit").textContent = "Você já está na lista!";
         $("okTxt").textContent = r.por
           ? pri + ", você já foi confirmado junto com " + r.por + ". Não precisa confirmar de novo."
-          : pri + ", sua confirmação já tinha entrado (" + conf.detalhe + "). Não precisa confirmar de novo. Se quiser mudar a quantidade de pessoas, fale com a organização.";
+          : pri + ", sua confirmação já tinha entrado (" + conf.detalhe + "). Não precisa confirmar de novo. Esqueceu alguém? Toque em Adicionar convidados.";
+        $("okMais").hidden = !!r.por; $("bOkMais").onclick = () => abrirMais(nome);
         $("confForm").hidden = true; $("confOk").hidden = false; f.querySelector(".caixa").scrollTop = 0;
         $("formConf").reset(); Object.assign(st, { tenista: true, tenistas: 1, nomesTen: [], familia: 0, amigos: 0, criancas: 0, bebes: 0 });
         return;
