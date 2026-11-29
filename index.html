@@ -775,7 +775,7 @@ const CONFIG = {
 };
 
 /* ---------- se o celular guardou uma versão velha do convite, recarrega a nova ---------- */
-const VERSAO = "202611291112";
+const VERSAO = "202611291135";
 (async () => {
   try {
     const r = await fetch("versao.txt?t=" + Date.now(), { cache: "no-store" });
@@ -1136,8 +1136,6 @@ const Pix = (() => {
     $("jaConf").hidden = false;
     $("jaConf").textContent = "✓ " + c.nome.split(" ")[0] + ", sua presença já está confirmada (" + c.total + (c.total === 1 ? " pessoa" : " pessoas") + ").";
     if (c.valor) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Ver PIX"; b.onclick = () => verPix(c); $("jaConf").append(b); }
-    const m = document.createElement("button"); m.type = "button"; m.textContent = "+ Convidados"; m.onclick = () => abrirMais(c.nome); $("jaConf").append(m);
-    $("maisConv").hidden = true;
   };
   const verPix = c => {
     Musica.pausaForm();
