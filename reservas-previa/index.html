@@ -213,7 +213,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
       </div>
       <button class="btn btn-bola" type="submit" id="bEnviarCad">Pedir acesso</button>
       <button class="link-btn" type="button" id="bNaoAparece" style="font-size:13px">Minha casa não aparece na lista</button>
-      <div class="info" style="font-size:12px;background:var(--fundo);border-radius:10px;padding:10px">Prévia: casas com os 2 acessos ocupados somem da lista. Pra testar a <b>aprovação automática</b>, use <b>Q12 · Lote C</b> com o nome <b>Sandra Ribeiro Matos</b> (está na lista do condomínio).</div>
+      <div class="info" style="font-size:12px;background:var(--fundo);border-radius:10px;padding:10px">Prévia: casas com os 2 acessos ocupados somem da lista. Pra testar a <b>aprovação automática</b>, use <b>Quadra C · Lote 12</b> com o nome <b>Sandra Ribeiro Matos</b> (está na lista do condomínio).</div>
     </form>
   </section>
 
@@ -321,24 +321,24 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   ];
   var COTA = {tenis:4, beach:4, futsal:2};
   var USUARIOS = [
-    {id:'murilo', nome:'Murilo G.', casa:'Q15 · Lote D', rot:'Murilo · Q15-D', admin:true},
-    {id:'carla', nome:'Carla G.', casa:'Q15 · Lote D', rot:'Carla · Q15-D'},
-    {id:'juliana', nome:'Juliana C.', casa:'Q08 · Lote B', rot:'Juliana · Q08-B'}
+    {id:'murilo', nome:'Murilo G.', casa:'Quadra D · Lote 15', rot:'Murilo · D-15', admin:true},
+    {id:'carla', nome:'Carla G.', casa:'Quadra D · Lote 15', rot:'Carla · D-15'},
+    {id:'juliana', nome:'Juliana C.', casa:'Quadra B · Lote 8', rot:'Juliana · B-8'}
   ];
-  var CASAS = {'Q15 · Lote D':['murilo','carla'], 'Q08 · Lote B':['juliana']};
+  var CASAS = {'Quadra D · Lote 15':['murilo','carla'], 'Quadra B · Lote 8':['juliana']};
   var MAX_ACESSOS = 2;
   var PESSOAS = {murilo:USUARIOS[0], carla:USUARIOS[1], juliana:USUARIOS[2]};
   var EU = USUARIOS[0];
   // lista de responsáveis por unidade (fictícia) — vem da administração
-  var LISTA = {'Q15 · Lote D':['Murilo Escarpinete Gesualdo'], 'Q08 · Lote B':['Juliana Costa'], 'Q03 · Lote A':['Roberto Almeida Lima'], 'Q22 · Lote F':['Marcos Pereira'], 'Q12 · Lote C':['Sandra Ribeiro Matos']};
+  var LISTA = {'Quadra D · Lote 15':['Murilo Escarpinete Gesualdo'], 'Quadra B · Lote 8':['Juliana Costa'], 'Quadra A · Lote 3':['Roberto Almeida Lima'], 'Quadra F · Lote 22':['Marcos Pereira'], 'Quadra C · Lote 12':['Sandra Ribeiro Matos']};
   var SUSPENSAS = {};
   var AVISOS = {};
   var VAGAS_HOJE = {}; // pid -> {tenis:bool, beach:bool, futsal:bool}; padrão: tudo ligado
   function prefHoje(pid){ return VAGAS_HOJE[pid] || (VAGAS_HOJE[pid] = {tenis:true, beach:true, futsal:true}); }
   var PEDIDOS = [
-    {id:'p1', nome:'Roberto Almeida Lima', casa:'Q03 · Lote A', email:'roberto@exemplo.com', situ:'auto', quando:'hoje 09:12'},
-    {id:'p2', nome:'Fernando Souza', casa:'Q22 · Lote F', email:'fernando@exemplo.com', situ:'nao', quando:'hoje 10:40'},
-    {id:'p3', nome:'Ana Paula Rocha', casa:'Q27 · Lote G', email:'ana@exemplo.com', situ:'sem', quando:'ontem 21:05'}
+    {id:'p1', nome:'Roberto Almeida Lima', casa:'Quadra A · Lote 3', email:'roberto@exemplo.com', situ:'auto', quando:'hoje 09:12'},
+    {id:'p2', nome:'Fernando Souza', casa:'Quadra F · Lote 22', email:'fernando@exemplo.com', situ:'nao', quando:'hoje 10:40'},
+    {id:'p3', nome:'Ana Paula Rocha', casa:'Quadra G · Lote 27', email:'ana@exemplo.com', situ:'sem', quando:'ontem 21:05'}
   ];
   function normNome(n){ return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
   function bateLista(casa, nome){ var l = LISTA[casa]; if (!l) return 'sem'; var n = normNome(nome); return l.some(function(x){ return normNome(x) === n; }) ? 'ok' : 'nao'; }
@@ -358,7 +358,8 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 
   // reservas fictícias de outras casas
   var NOMES = ['Carlos M.','Ana P.','Ricardo S.','Fernanda L.','João V.','Patrícia R.','Marcos T.','Eduardo B.','Camila F.','Rafael O.','Beatriz A.','Henrique D.','Luciana N.','Gustavo K.','Renata Z.'];
-  var LETRAS = 'ABCDEFGH';
+  var LETRAS = 'ABCDEFGHIJKL';
+  function curto(c){ return c.replace('Quadra ', '').replace(' · Lote ', '-'); }
   var reservas = {}, semente = 11;
   function rnd(){ semente = (semente * 9301 + 49297) % 233280; return semente / 233280; }
   diasLista.forEach(function(d, idx){
@@ -368,18 +369,18 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
           var pico = (h <= 9) || (h >= 17 && h <= 21);
           var base = e.id === 'futsal' ? (h >= 18 ? 0.7 : 0.1) : (pico ? 0.6 : 0.2);
           if (rnd() < base * (1 - idx * 0.07)) {
-            var casa = 'Q' + String(1 + Math.floor(rnd() * 30)).padStart(2,'0') + ' · Lote ' + LETRAS.charAt(Math.floor(rnd() * 8));
-            if (casa === 'Q15 · Lote D' || casa === 'Q08 · Lote B') casa = 'Q21 · Lote A';
+            var casa = 'Quadra ' + LETRAS.charAt(Math.floor(rnd() * 12)) + ' · Lote ' + (1 + Math.floor(rnd() * 40));
+            if (casa === 'Quadra D · Lote 15' || casa === 'Quadra B · Lote 8') casa = 'Quadra A · Lote 21';
             reservas[chave(e.id, qi+1, d, h)] = {pid:'x', nome:NOMES[Math.floor(rnd() * NOMES.length)], casa:casa};
           }
         });
       });
     });
   });
-  reservas[chave('tenis', 2, diasLista[2], 19)] = {pid:'murilo', nome:'Murilo G.', casa:'Q15 · Lote D'};
-  reservas[chave('beach', 1, diasLista[1], 18)] = {pid:'carla', nome:'Carla G.', casa:'Q15 · Lote D'};
-  reservas[chave('tenis', 1, diasLista[3], 8)] = {pid:'carla', nome:'Carla G.', casa:'Q15 · Lote D'};
-  reservas[chave('futsal', 1, diasLista[2], 20)] = {pid:'carla', nome:'Carla G.', casa:'Q15 · Lote D'};
+  reservas[chave('tenis', 2, diasLista[2], 19)] = {pid:'murilo', nome:'Murilo G.', casa:'Quadra D · Lote 15'};
+  reservas[chave('beach', 1, diasLista[1], 18)] = {pid:'carla', nome:'Carla G.', casa:'Quadra D · Lote 15'};
+  reservas[chave('tenis', 1, diasLista[3], 8)] = {pid:'carla', nome:'Carla G.', casa:'Quadra D · Lote 15'};
+  reservas[chave('futsal', 1, diasLista[2], 20)] = {pid:'carla', nome:'Carla G.', casa:'Quadra D · Lote 15'};
 
   var espSel = 'tenis', quadra = 1, diaSel = 0;
 
@@ -468,7 +469,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
       var k = chave(espSel, quadra, d, h), r = reservas[k], b = document.createElement('button'), cls, txt;
       if (passado(d, h + 1) || (passado(d, h) && !r)) { cls = 'passado'; txt = 'Encerrado'; }
       else if (r && r.pid === EU.id) { cls = 'meu'; txt = r.nome + ' · você'; }
-      else if (r) { var vg = (AVISOS[k] || []).indexOf(EU.id) >= 0; cls = 'ocupado' + (vg ? ' vigiando' : ''); txt = (vg ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg> ' : '') + r.nome + ' · ' + r.casa.replace(' · Lote ', '-'); }
+      else if (r) { var vg = (AVISOS[k] || []).indexOf(EU.id) >= 0; cls = 'ocupado' + (vg ? ' vigiando' : ''); txt = (vg ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg> ' : '') + r.nome + ' · ' + curto(r.casa); }
       else { cls = 'livre'; txt = 'Livre'; }
       b.className = 'slot ' + cls;
       b.innerHTML = '<b>' + hh(h) + ' – ' + hh(h+1) + '</b><span>' + txt + '</span>';
@@ -611,20 +612,20 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   document.querySelectorAll('.bVoltaLogin').forEach(function(b){ b.onclick = function(){ mostra('vLogin'); }; });
 
   var selQ = document.getElementById('cQuadra'), selL = document.getElementById('cLote');
-  var NQ = 30, LOTES = 'ABCDEFGH'.split('');
-  function endereco(q, l){ return 'Q' + String(q).padStart(2,'0') + ' · Lote ' + l; }
+  var QUADRAS = 'ABCDEFGHIJKL'.split(''), NLOTES = 40;
+  function endereco(q, l){ return 'Quadra ' + q + ' · Lote ' + l; }
   function cheia(q, l){ return (CASAS[endereco(q, l)] || []).length >= MAX_ACESSOS; }
   function montaQuadras(){
     var atual = selQ.value; selQ.innerHTML = '<option value="">—</option>';
-    for (var q = 1; q <= NQ; q++) { if (LOTES.some(function(l){ return !cheia(q, l); })) selQ.innerHTML += '<option value="' + q + '">' + String(q).padStart(2,'0') + '</option>'; }
+    QUADRAS.forEach(function(q){ var livre = false; for (var l = 1; l <= NLOTES; l++) if (!cheia(q, l)) { livre = true; break; } if (livre) selQ.innerHTML += '<option value="' + q + '">' + q + '</option>'; });
     selQ.value = atual; montaLotes();
   }
   function montaLotes(){
     var atual = selL.value; selL.innerHTML = '<option value="">—</option>';
-    if (selQ.value) LOTES.forEach(function(l){ if (!cheia(+selQ.value, l)) selL.innerHTML += '<option>' + l + '</option>'; });
+    if (selQ.value) for (var l = 1; l <= NLOTES; l++) { if (!cheia(selQ.value, l)) selL.innerHTML += '<option>' + l + '</option>'; }
     selL.value = atual; if (selL.value !== atual) selL.value = '';
   }
-  function casaSel(){ return selQ.value && selL.value ? 'Q' + String(selQ.value).padStart(2,'0') + ' · Lote ' + selL.value : ''; }
+  function casaSel(){ return selQ.value && selL.value ? endereco(selQ.value, selL.value) : ''; }
   function atualizaCasa(){
     var c = casaSel(), st = document.getElementById('casaStatus');
     if (!c) { st.className = 'casa-status'; st.innerHTML = ''; return; }
@@ -634,7 +635,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     else { st.className = 'casa-status livre'; st.innerHTML = '<b>' + c + ': 2 acessos livres.</b> Primeiro acesso da casa: a administração confere se você é morador e aprova.' + barras; }
   }
   selQ.onchange = function(){ montaLotes(); atualizaCasa(); }; selL.onchange = atualizaCasa;
-  document.getElementById('cNome').oninput = function(){ var n = nomeExib(this.value), c = casaSel(); document.querySelector('#prevNome b').textContent = n ? n + (c ? ' · ' + c.replace(' · Lote ', '-') : '') : '—'; };
+  document.getElementById('cNome').oninput = function(){ var n = nomeExib(this.value), c = casaSel(); document.querySelector('#prevNome b').textContent = n ? n + (c ? ' · ' + curto(c) : '') : '—'; };
   document.getElementById('bPrimeiro').onclick = function(){ erro('erroCad',''); selQ.value = ''; selL.value = ''; montaQuadras(); atualizaCasa(); mostra('vCadastro'); };
 
   document.getElementById('bNaoAparece').onclick = function(){
@@ -655,14 +656,14 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     mostra('vAguarde');
   };
   function aprovaPedido(){
-    var id = 'novo' + Date.now(), p = {id:id, nome:pedido.nome, casa:pedido.casa, rot:pedido.nome.split(' ')[0] + ' · ' + pedido.casa.replace(' · Lote ', '-')};
+    var id = 'novo' + Date.now(), p = {id:id, nome:pedido.nome, casa:pedido.casa, rot:pedido.nome.split(' ')[0] + ' · ' + curto(pedido.casa)};
     PESSOAS[id] = p; (CASAS[p.casa] = CASAS[p.casa] || []).push(id);
     USUARIOS = USUARIOS.filter(function(u){ return u.id.indexOf('novo') !== 0; }); USUARIOS.push(p);
     EU = p; pedido = null; render(); mostra('vApp');
   }
   document.getElementById('bSimularAprov').onclick = function(){
     if (!pedido) { mostra('vLogin'); return; }
-    var id = 'novo' + Date.now(), p = {id:id, nome:pedido.nome, casa:pedido.casa, rot:pedido.nome.split(' ')[0] + ' · ' + pedido.casa.replace(' · Lote ', '-').replace('Q','Q')};
+    var id = 'novo' + Date.now(), p = {id:id, nome:pedido.nome, casa:pedido.casa, rot:pedido.nome.split(' ')[0] + ' · ' + curto(pedido.casa)};
     PESSOAS[id] = p; (CASAS[p.casa] = CASAS[p.casa] || []).push(id);
     USUARIOS = USUARIOS.filter(function(u){ return u.id.indexOf('novo') !== 0; }); USUARIOS.push(p);
     EU = p; pedido = null; render(); mostra('vApp'); toast('Acesso aprovado! Bem-vindo, ' + p.nome);
@@ -711,7 +712,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
       el.insertAdjacentHTML('beforeend', '<div class="info" style="font-size:12px">O 2º acesso de cada casa é aprovado por quem já está nela e não passa por aqui.</div>');
     }
     if (abaAdmin === 'casas') {
-      var inp = document.createElement('input'); inp.className = 'busca'; inp.placeholder = 'Buscar: Q15, Lote D, nome…'; el.appendChild(inp);
+      var inp = document.createElement('input'); inp.className = 'busca'; inp.placeholder = 'Buscar: Quadra D, Lote 15, nome…'; el.appendChild(inp);
       var lista = document.createElement('div'); lista.style.cssText = 'display:flex;flex-direction:column;gap:10px'; el.appendChild(lista);
       function desenha(){
         lista.innerHTML = ''; var f = normNome(inp.value);
