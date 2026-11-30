@@ -278,6 +278,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
         <li>Reserva com até 7 dias de antecedência, 1 hora cada. Tênis: 7h às 22h. Beach Tennis e Futsal: 8h às 22h.</li>
         <li>Cancelou, o horário libera na hora e o crédito daquela quadra volta.</li>
         <li>Horário ocupado? Toque nele e use "Me avise se vagar": se cancelarem, você recebe uma notificação.</li>
+        <li>"Vagas de hoje" já vem ligado: se vagar horário no dia, o app avisa (dá pra desligar no sino).</li>
       </ul>
     </section>
   </main>
@@ -329,6 +330,8 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   var LISTA = {'Q15 · Lote D':['Murilo Escarpinete Gesualdo'], 'Q08 · Lote B':['Juliana Costa'], 'Q03 · Lote A':['Roberto Almeida Lima'], 'Q22 · Lote F':['Marcos Pereira'], 'Q12 · Lote C':['Sandra Ribeiro Matos']};
   var SUSPENSAS = {};
   var AVISOS = {};
+  var VAGAS_HOJE = {}; // pid -> {tenis:bool, beach:bool, futsal:bool}; padrão: tudo ligado
+  function prefHoje(pid){ return VAGAS_HOJE[pid] || (VAGAS_HOJE[pid] = {tenis:true, beach:true, futsal:true}); }
   var PEDIDOS = [
     {id:'p1', nome:'Roberto Almeida Lima', casa:'Q03 · Lote A', email:'roberto@exemplo.com', situ:'auto', quando:'hoje 09:12'},
     {id:'p2', nome:'Fernando Souza', casa:'Q22 · Lote F', email:'fernando@exemplo.com', situ:'nao', quando:'hoje 10:40'},
@@ -520,7 +523,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   }
   function abrirCancelar(m){
     sheet.innerHTML = '<h3>Cancelar reserva?</h3><div class="resumo"><span class="esp-mini">' + ICONES[m.e] + esp(m.e).nome + '</span><br><b>' + nomeQuadra(m.e, m.q) + '</b><br>' + fmtDia(m.d) + '<br>' + hh(m.h) + ' às ' + hh(m.h+1) + '</div><p>O horário fica livre pros outros moradores na hora e o crédito dessa quadra volta pra você nessa semana.</p>';
-    var b = botao('Sim, cancelar', 'btn-linha', function(){ delete reservas[m.k]; fechar(); render(); toast('Reserva cancelada'); vagou(m.k); });
+    var b = botao('Sim, cancelar', 'btn-linha', function(){ delete reservas[m.k]; fechar(); render(); toast('Reserva cancelada'); vagou(m.k, EU.id); });
     b.style.cssText = 'color:var(--verm);border-color:#F0C9C9'; sheet.appendChild(b);
     sheet.appendChild(botao('Manter reserva', 'btn-bola', fechar));
     fundo.classList.add('on');
@@ -537,28 +540,43 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
         fechar(); render(); toast(ligado ? 'Aviso desligado' : 'Pronto! Te aviso se vagar');
       }));
     }
-    var sim = botao('(Prévia) Simular: ' + r.nome.split(' ')[0] + ' cancelou', 'btn-linha', function(){ delete reservas[k]; fechar(); render(); vagou(k); });
+    var sim = botao('(Prévia) Simular: ' + r.nome.split(' ')[0] + ' cancelou', 'btn-linha', function(){ delete reservas[k]; fechar(); render(); vagou(k, r.nome); });
     sim.style.cssText = 'font-size:13px;height:40px;border-style:dashed'; sheet.appendChild(sim);
     sheet.appendChild(botao('Voltar', 'btn-linha', fechar));
     fundo.classList.add('on');
   }
-  function vagou(k){
+  function vagou(k, quem){
     var lista = (AVISOS[k] || []).slice(); delete AVISOS[k];
     var r = parseChave(k), outros = lista.filter(function(p){ return p !== EU.id; }).length;
-    if (lista.indexOf(EU.id) >= 0) {
+    var ehHoje = chaveDia(r.d) === chaveDia(hoje), queriaHoje = ehHoje && quem !== EU.id && prefHoje(EU.id)[r.e] && !usoSemana(EU.id, r.e, r.q, r.d) && !passado(r.d, r.h);
+    if (lista.indexOf(EU.id) >= 0 || queriaHoje) {
+      var titulo = lista.indexOf(EU.id) >= 0 ? 'Vagou! ' : 'Vagou hoje! ';
       var n = document.getElementById('notif');
-      n.innerHTML = '<img src="' + document.querySelector('.logo-btn img').src + '" alt=""><div><b>Vagou! ' + esp(r.e).nome + ' · ' + nomeQuadra(r.e, r.q) + '</b><span>' + fmtDia(r.d) + ', ' + hh(r.h) + ' está livre. Toque pra reservar antes que alguém pegue.</span></div><small>agora</small>';
+      n.innerHTML = '<img src="' + document.querySelector('.logo-btn img').src + '" alt=""><div><b>' + titulo + esp(r.e).nome + ' · ' + nomeQuadra(r.e, r.q) + '</b><span>' + fmtDia(r.d) + ', ' + hh(r.h) + ' está livre. Toque pra reservar antes que alguém pegue.</span></div><small>agora</small>';
       n.classList.add('on'); clearTimeout(window._nt); window._nt = setTimeout(function(){ n.classList.remove('on'); }, 7000);
       n.onclick = function(){ n.classList.remove('on'); espSel = r.e; quadra = r.q; diaSel = diasLista.map(chaveDia).indexOf(chaveDia(r.d)); if (diaSel < 0) diaSel = 0; mostra('vApp'); render(); if (!reservas[k]) abrirReserva(r.e, r.q, r.d, r.h); };
     }
     if (outros) setTimeout(function(){ toast('Aviso enviado pra ' + outros + ' morador(es) que pediram'); }, 600);
+    else if (ehHoje && quem === EU.id) setTimeout(function(){ toast('Quem tem "Vagas de hoje" ligado foi avisado'); }, 600);
     atualizaBadge();
   }
   function meusAvisos(){ return Object.keys(AVISOS).filter(function(k){ return AVISOS[k].indexOf(EU.id) >= 0 && reservas[k]; }).map(parseChave).sort(function(a,b){ return a.d - b.d || a.h - b.h; }); }
   function atualizaBadge(){ var n = meusAvisos().length, b = document.getElementById('avisosBadge'); b.hidden = !n; b.textContent = n; }
   document.getElementById('bAvisos').onclick = function(){
     var l = meusAvisos();
-    sheet.innerHTML = '<h3>Meus avisos</h3><p>Horários ocupados em que você pediu pra ser avisado se vagar.</p>';
+    var pf = prefHoje(EU.id);
+    sheet.innerHTML = '<h3>Meus avisos</h3>';
+    var box = document.createElement('div'); box.className = 'resumo';
+    box.innerHTML = '<b>Vagas de hoje</b><br><span style="font-size:13px;color:var(--tinta2)">Se alguém cancelar um horário de hoje, você recebe uma notificação. Só avisa se você ainda tiver crédito naquela quadra.</span>';
+    var chips = document.createElement('div'); chips.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+    ESPORTES.forEach(function(e){
+      var c = document.createElement('button'); c.type = 'button';
+      function pinta(){ c.style.cssText = 'height:38px;padding:0 12px;border-radius:99px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid ' + (pf[e.id] ? 'var(--noite);background:var(--noite);color:var(--bola)' : '#D8D0E8;background:#fff;color:var(--tinta2)'); c.innerHTML = ICONES[e.id].replace('<svg ', '<svg width="16" height="16" ') + e.nome + (pf[e.id] ? ' · ligado' : ' · desligado'); }
+      c.onclick = function(){ pf[e.id] = !pf[e.id]; pinta(); toast('Vagas de hoje · ' + e.nome + (pf[e.id] ? ': ligado' : ': desligado')); };
+      pinta(); chips.appendChild(c);
+    });
+    box.appendChild(chips); sheet.appendChild(box);
+    sheet.insertAdjacentHTML('beforeend', '<p style="margin-top:4px"><b>Horários que você está esperando</b></p>');
     if (!l.length) sheet.insertAdjacentHTML('beforeend', '<div class="vazio">Nenhum aviso ligado. Toque num horário ocupado e use "Me avise se vagar".</div>');
     l.forEach(function(a){
       var row = document.createElement('div'); row.className = 'membro';
