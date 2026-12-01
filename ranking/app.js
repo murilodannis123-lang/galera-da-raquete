@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201140815';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201140815';
-import { REGULAMENTO } from './regulamento.js?v=20261201140815';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201140815';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201140815';
+import * as M from './motor.js?v=20261201141102';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201141102';
+import { REGULAMENTO } from './regulamento.js?v=20261201141102';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201141102';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201141102';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -486,6 +486,23 @@ const FRASES_V = ['Missão cumprida! Você venceu este mês.', 'Vitória na barr
 const FRASES_D = ['Faz parte. Treina esse backhand e volta mais forte.', 'Não foi dessa vez. Mês que vem tem revanche.', 'Derrota hoje, mas ainda somou pontos.'];
 
 // ---------- telas ----------
+// menu de quadradinhos do início (cada um vê só o que pode abrir)
+const menuHtml = () => `<nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>`;
+// início do morador (conta só de torneio): só os torneios, o perfil e o fale conosco; nada do ranking
+function telaInicioTorneio() {
+  return `
+  <header class="topo">
+    <div class="topo-linha">
+      <span style="width:44px"></span>
+      <button class="logo-btn" data-acao="abertura" aria-label="Ver a abertura de novo"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago"></button>
+      <div class="sino-box">${S.novaVersao ? BTN_ATUALIZAR : ''}<span style="width:44px"></span></div>
+    </div>
+    <h1 class="titulo">Portal do Lago Open de Tênis</h1>
+    <p class="sub-ranking">TORNEIOS</p>
+  </header>
+  ${!S.eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
+  ${menuHtml()}`;
+}
 function telaInicio() {
   const { geral } = posicoes();
   let vsFin = '', cabFin = null;
@@ -622,7 +639,7 @@ function telaInicio() {
   </section>
   ${cardFinals()}
   ${!eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
-  <nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>
+  ${menuHtml()}
   ${avisoCobranca()}
   <div id="carrossel"></div>
   ${comDesconto().length ? `<a class="desc-link" href="#/descontos"><span class="desc-ic" aria-hidden="true">%</span><span><b class="cond">DESCONTOS DA GALERA</b><small>${comDesconto().length} ${comDesconto().length === 1 ? 'patrocinador dá' : 'patrocinadores dão'} desconto pra quem é da Galera</small></span><span aria-hidden="true" style="margin-left:auto;font-size:20px">›</span></a>` : ''}
@@ -681,10 +698,10 @@ const MENU = [
 const foraDoRanking = () => !!(S.eu && !S.eu.ativo && !S.eu.admin);
 const LIVRE_FORA = ['Meu perfil', 'Programação', 'Fale conosco', 'Regulamento'];
 const ROTAS_FORA = ['', 'perfil', 'senha', 'privacidade', 'termos', 'regulamento', 'programacao', 'descontos'];
-// morador (conta só de torneio): vê os torneios, o perfil e o básico; não entra no ranking
+// morador (conta só de torneio): só os torneios e o próprio perfil; não vê nada do ranking (quem é do ranking vê tudo)
 const soTorneio = () => !!(S.eu && S.eu.so_torneio && !S.eu.admin);
 const LIVRE_TORNEIO = ['Meu perfil', 'Torneios', 'Fale conosco'];
-const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar', 'avisos', 'descontos'];
+const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar'];
 
 function faixa() {
   if (foraDoRanking() || soTorneio()) return '<span><b>GALERA DA RAQUETE</b>Portal do Lago Open de Tênis</span>';
@@ -1091,21 +1108,22 @@ function telaPerfil() {
       <span class="dica">Toque na foto pra trocar · ${e.so_torneio ? 'Morador · torneios' : 'Grupo ' + esc(e.grupo)}${e.admin ? ' · Admin' : ''}</span>
       ${e.foto_url ? '<button type="button" class="link" data-acao="removerFoto">Remover minha foto</button>' : ''}</div>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <label class="rot">Nome no ranking<input class="campo" name="nome" value="${esc(e.nome)}" autocomplete="name" required maxlength="40"></label>
+      <label class="rot">${soTorneio() ? 'Seu nome' : 'Nome no ranking'}<input class="campo" name="nome" value="${esc(e.nome)}" autocomplete="name" required maxlength="40"></label>
       <label class="rot">Celular (WhatsApp)<input class="campo" name="celular" type="tel" inputmode="tel" value="${esc(e.celular || '')}" placeholder="(19) 9____-____" autocomplete="tel"></label>
-      <label class="rot">Nascimento<input class="campo" name="nascimento" type="date" value="${esc(e.nascimento || '')}"><span class="dica" style="font-weight:400">No seu aniversário a faixa da tela inicial dá os parabéns (só o nome, sem idade).</span></label>
+      <label class="rot"${soTorneio() ? ' style="display:none"' : ''}>Nascimento<input class="campo" name="nascimento" type="date" value="${esc(e.nascimento || '')}"><span class="dica" style="font-weight:400">No seu aniversário a faixa da tela inicial dá os parabéns (só o nome, sem idade).</span></label>
     </div>
+    ${soTorneio() ? `<p style="text-align:center"><span class="dica" style="font-size:11px">Seu e-mail só você e a coordenação veem. <a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a></span></p>` : `
     <div class="card" style="display:flex;flex-direction:column;gap:8px;${e.standby ? 'border-color:var(--roxo);background:#EFEAF8' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
         <span><b style="font-size:15px">Standby</b><br><span class="dica">${e.standby ? 'Ligado: fora dos jogos e da classificação até desligar (seus pontos ficam guardados)' : 'Desligado: você joga normalmente. Ligando no meio do mês, seu jogo sem placar vira WO pro adversário.'}</span></span>
         <button type="button" class="switch" role="switch" aria-checked="${e.standby}" data-acao="alterna" data-v="standby" aria-label="Standby"><i></i></button>
       </div>
       <span class="dica" style="font-size:11px">Seu e-mail e sua data de nascimento só você e a coordenação veem. <a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a><br>Standby vale a partir da próxima rodada. Sem pontos no mês e conta pro limite de 60 dias sem jogar (regra 8.2), salvo afastamento médico avisado à coordenação.</span>
-    </div>
+    </div>`}
     <button class="btn btn-bola" type="submit">Salvar</button>
     <p id="perfil-msg" role="status"></p>
-    <a class="btn btn-linha" href="#/pagamentos">Meus pagamentos</a>
-    <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>
+    ${soTorneio() ? '' : `<a class="btn btn-linha" href="#/pagamentos">Meus pagamentos</a>
+    <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>`}
     <a class="btn btn-linha" href="#/senha">Trocar senha</a>
     <button class="btn btn-linha" type="button" data-acao="sair">Sair da conta</button>
   </form>`;
@@ -1763,9 +1781,9 @@ function telaAdmin() {
     <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>
     ${pends.length ? `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--roxo)"><b class="cond" style="font-size:20px">Inscrições novas (${pends.length})</b><span class="dica">Defina o grupo e a posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo (pontos, vitórias, derrotas, sets e games) e essa pessoa desce uma (regra 5.1). Em branco = último do grupo.</span>
       ${pends.map((j) => `<form data-form="aprovar" data-id="${j.id}" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px">
-        <span><b>${esc(j.nome)}</b>${voltando(j) ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">QUER VOLTAR</span>' : ''}<br><small class="dica">${esc(S.emails[j.id] || '')}${j.celular ? ' · ' + esc(j.celular) : ''}</small></span>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="rot">Grupo<select class="campo" name="grupo" required><option value="">Escolher…</option><option>A</option><option>B</option><option>C</option></select></label>
-        <label class="rot">Posição no grupo<input class="campo" name="pos" type="number" min="1" inputmode="numeric" placeholder="último"></label></div>
+        <span><b>${esc(j.nome)}</b>${voltando(j) ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">QUER VOLTAR</span>' : ''}${j.so_torneio ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">MORADOR · SÓ TORNEIO</span>' : ''}<br><small class="dica">${esc(S.emails[j.id] || '')}${j.celular ? ' · ' + esc(j.celular) : ''}</small></span>
+        ${j.so_torneio ? '<small class="dica">Confira se mora no Portal do Lago. Aprovado, ele só vê os torneios (não entra no ranking).</small>' : `        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="rot">Grupo<select class="campo" name="grupo" required><option value="">Escolher…</option><option>A</option><option>B</option><option>C</option></select></label>
+        <label class="rot">Posição no grupo<input class="campo" name="pos" type="number" min="1" inputmode="numeric" placeholder="último"></label></div>`}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" type="button" data-acao="recusar" data-id="${j.id}">Recusar</button><button class="btn btn-roxo" type="submit">Aprovar</button></div>
       </form>`).join('')}</section>` : ''}
     ${cardAvisarAprovados()}
@@ -2556,11 +2574,11 @@ function paraAvisar() {
   const limite = Date.now() - 10 * 864e5, feitos = avisadosAprovacao();
   return S.jogadores.filter((j) => j.ativo && !j.pendente && j.user_id && j.criado_em && new Date(j.criado_em).getTime() >= limite && !feitos.includes(j.id));
 }
-const msgAprovado = (j) => `Fala, ${String(j.nome || '').trim().split(/\s+/)[0]}! Seu cadastro no app do ranking da Galera da Raquete foi aprovado ✅ Você entrou no grupo ${j.grupo}. É só abrir o app de novo (ou tocar em "Atualizar") que já entra normal: ${LINK_APP}`;
+const msgAprovado = (j) => `Fala, ${String(j.nome || '').trim().split(/\s+/)[0]}! Seu cadastro no app ${j.so_torneio ? 'da Galera da Raquete foi aprovado ✅ Você já pode se inscrever nos torneios.' : 'do ranking da Galera da Raquete foi aprovado ✅ Você entrou no grupo ' + j.grupo + '.'} É só abrir o app de novo (ou tocar em "Atualizar") que já entra normal: ${LINK_APP}`;
 function cardAvisarAprovados() {
   const l = paraAvisar(); if (!l.length) return '';
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--verde)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b class="cond" style="font-size:20px">Aprovados · avisar no zap (${l.length})</b>${l.length > 1 ? '<button class="btn btn-linha" type="button" data-acao="jaAviseiTodos" style="height:38px;font-size:12px;padding:0 12px;width:auto">Já avisei todos</button>' : ''}</div><span class="dica">O app não avisa sozinho. Toque em "Avisar no WhatsApp": abre a conversa com a mensagem pronta, é só enviar. Depois disso ele sai daqui.</span>
-    ${l.map((j) => `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px"><span><b>${esc(j.nome)}</b> · grupo ${esc(j.grupo)}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
+    ${l.map((j) => `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px"><span><b>${esc(j.nome)}</b> · ${j.so_torneio ? 'morador · só torneio' : 'grupo ' + esc(j.grupo)}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
       <div style="display:grid;grid-template-columns:${j.celular ? '1fr 2fr' : '1fr'};gap:8px"><button class="btn btn-linha" type="button" data-acao="jaAvisei" data-id="${j.id}">Já avisei</button>${j.celular ? `<button class="btn btn-zap" type="button" data-acao="avisarZap" data-id="${j.id}">Avisar no WhatsApp</button>` : ''}</div></div>`).join('')}</section>`;
 }
 async function marcarAvisado(id) {
@@ -2570,6 +2588,8 @@ async function marcarAvisado(id) {
 }
 async function aprovar(f) {
   const j = porId(f.dataset.id); if (!j) return;
+  // morador: só libera o acesso aos torneios (sem grupo, sem posição, fora do ranking)
+  if (j.so_torneio) { const r = await sb.from('jogadores').update({ pendente: false }).eq('id', j.id); if (r.error) throw r.error; return; }
   if (!f.grupo.value) throw new Error('Escolha o grupo.');
   let r = await sb.from('jogadores').update({ grupo: f.grupo.value, pendente: false, ativo: true }).eq('id', j.id); if (r.error) throw r.error;
   await entrarNoGrupo({ ...j, ativo: true, pendente: false }, f.grupo.value, Number(f.pos.value) || 0);
@@ -2947,7 +2967,8 @@ const FORMS = {
     location.hash = tor ? '#/torneio/' + g.torneio : fin ? '#/finals' : '#/';
   },
   perfil: async (f) => {
-    const sw = (k) => f.querySelector(`[data-v="${k}"]`).getAttribute('aria-checked') === 'true';
+    // sem o botão na tela (perfil do morador não tem standby): fica como está
+    const sw = (k) => { const b = f.querySelector(`[data-v="${k}"]`); return b ? b.getAttribute('aria-checked') === 'true' : !!S.eu[k]; };
     if (sw('standby') !== !!S.eu.standby) { try { await mudarStandby(S.eu, sw('standby')); } catch (e) { const m = document.getElementById('perfil-msg'); m.className = 'erro'; m.textContent = e.message; return; } }
     const { error } = await sb.from('jogadores').update({ nome: f.nome.value.trim(), celular: f.celular.value.trim() || null, nascimento: f.nascimento.value || null }).eq('id', S.eu.id);
     const msg = document.getElementById('perfil-msg');
@@ -3319,11 +3340,11 @@ async function render() {
       : rota === 'regulamento' ? telaRegulamento()
       : rota === 'descontos' ? telaDescontos()
       : rota === 'admin' ? telaAdmin()
-      : telaInicio();
+      : soTorneio() ? telaInicioTorneio() : telaInicio();
   } catch (e) { console.error(e); html = voltar('Ops') + `<div class="conteudo"><p class="erro">Não consegui carregar: ${esc(e.message || e)}</p></div>`; }
   $app.innerHTML = html;
   if (rota === 'avisos') marcarAvisosVistos();
-  if (!rota) { renderCarrossel(); ligarCarrossel(); encherFaixa(); setTimeout(anunciarPatroNovo, 1200); ligarFinCarrossel(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const tk = document.querySelector('.faixa .tk'); if (tk && !tk.dataset.cheia) { tk.dataset.cheia = '1'; atualizarFaixa(); } }); timerCarrossel = setInterval(() => { const c = document.getElementById('carrossel'); if (c && c.matches(':hover, :focus-within')) return; if (Date.now() - (S.slideMexido || 0) < 9000) return; S.slide++; renderCarrossel(1); }, 5000); }
+  if (!rota && !soTorneio()) { renderCarrossel(); ligarCarrossel(); encherFaixa(); setTimeout(anunciarPatroNovo, 1200); ligarFinCarrossel(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const tk = document.querySelector('.faixa .tk'); if (tk && !tk.dataset.cheia) { tk.dataset.cheia = '1'; atualizarFaixa(); } }); timerCarrossel = setInterval(() => { const c = document.getElementById('carrossel'); if (c && c.matches(':hover, :focus-within')) return; if (Date.now() - (S.slideMexido || 0) < 9000) return; S.slide++; renderCarrossel(1); }, 5000); }
   const f = document.querySelector('form[data-form="placar"]'); if (f) previaPlacar(f);
   aplicarBusca();
   desenharQRs();
@@ -3343,7 +3364,7 @@ function telaEspera() {
   return `<header class="topo" style="padding-bottom:28px"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago" style="width:120px;height:120px;margin-top:12px"><h1 class="titulo">Portal do Lago Open de Tênis</h1><p class="sub-ranking">RANKING</p></header>
   <div class="conteudo" style="max-width:420px;width:100%;margin:0 auto;text-align:center">
     <b class="cond" style="font-size:26px">${voltando(S.eu) ? 'Pedido de volta enviado!' : 'Inscrição enviada!'}</b>
-    <p style="line-height:1.5">Oi, <b>${esc(S.eu.nome)}</b>! A coordenação vai definir seu grupo (A, B ou C) e sua posição no ranking. Quando liberar, o app abre normal. Você continua conectado.</p>
+    <p style="line-height:1.5">Oi, <b>${esc(S.eu.nome)}</b>! ${S.eu.so_torneio ? 'A coordenação vai conferir e liberar seu acesso aos torneios.' : 'A coordenação vai definir seu grupo (A, B ou C) e sua posição no ranking.'} Quando liberar, o app abre normal. Você continua conectado.</p>
     <button class="btn btn-roxo" data-acao="atualizar">Atualizar</button>
     <a class="btn btn-linha" href="${esc(zap(S.config.fale_conosco || '5519997781210', 'Olá! Fiz minha inscrição no app do ranking: ' + S.eu.nome))}" target="_blank" rel="noopener">Falar com a coordenação</a>
     <button class="btn btn-linha" data-acao="sair">Sair da conta</button>
@@ -3355,7 +3376,7 @@ function telaInscricao(email, erro) {
     <p class="dica">Acesso criado para <b>${esc(email)}</b>. Agora seus dados.</p>
     <fieldset class="grupo-op"><legend class="rot">O que você quer?</legend>
       <label class="op-insc"><input type="radio" name="tipo" value="ranking" checked><span><b>Entrar no ranking</b><small>A coordenação define seu grupo e sua posição.</small></span></label>
-      <label class="op-insc"><input type="radio" name="tipo" value="morador"><span><b>Só jogar torneio (morador)</b><small>Pra quem mora no Portal do Lago e não está no ranking. Entra na hora.</small></span></label></fieldset>
+      <label class="op-insc"><input type="radio" name="tipo" value="morador"><span><b>Só jogar torneio (morador)</b><small>Pra quem mora no Portal do Lago e não está no ranking. A coordenação libera seu acesso.</small></span></label></fieldset>
     <label class="rot">Seu nome<input class="campo" name="nome" required maxlength="40" autocomplete="name"></label>
     <label class="rot">Celular (WhatsApp)<input class="campo" name="celular" type="tel" inputmode="tel" placeholder="(19) 9____-____" autocomplete="tel"></label>
     <label class="rot nasc">Nascimento (opcional)<input class="campo" name="nascimento" type="date"></label>
