@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201135614';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201135614';
-import { REGULAMENTO } from './regulamento.js?v=20261201135614';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201135614';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201135614';
+import * as M from './motor.js?v=20261201140254';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201140254';
+import { REGULAMENTO } from './regulamento.js?v=20261201140254';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201140254';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201140254';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -622,6 +622,7 @@ function telaInicio() {
   </section>
   ${cardFinals()}
   ${!eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
+  ${destaquePatroNovo()}
   <nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>
   ${avisoCobranca()}
   <div id="carrossel"></div>
@@ -709,6 +710,8 @@ function faixa() {
   const fin = noticiasFinals();
   itens.unshift(...fin);
   itens.splice(fin.length, 0, ...noticiasPneus());
+  const pn = patroNovo();
+  if (pn) itens.unshift(['⭐ NOVO PATROCINADOR', 'Boas-vindas, ' + pn.nome + '! ' + (descontoDe(pn) ? 'Desconto pra Galera: ' + descontoDe(pn) : 'Valeu por apoiar o tênis do Portal do Lago'), 'faixa-patro']);
   if (ehNatal()) itens.unshift(['🎄 BOAS FESTAS', 'A Galera da Raquete deseja um Feliz Natal e um ótimo 2027 a todos!', 'faixa-natal']);
   if (ehAnoNovo()) itens.unshift(['🎆 FELIZ ' + anoQueVem(), 'Que venha um ano de muito tênis, Galera da Raquete! Feliz Ano Novo!', 'faixa-natal']);
   if (online) itens.unshift(online);   // pra coordenação, quem está online vem primeiro
@@ -763,7 +766,11 @@ function slides() {
   let vez = 0;
   out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && vez++ % 2 === 0 ? 'festa' : 'anuncie' }); });
   const nv = patroNovo();
-  if (nv) { const k = mix.findIndex((x) => x.tipo === 'p' && x.id === nv.id); if (k > 0) mix.unshift(mix.splice(k, 1)[0]); }
+  if (nv) {   // semana do patrocinador novo: abre o carrossel e volta a cada 3 slides
+    const resto = mix.filter((x) => !(x.tipo === 'p' && x.id === nv.id)), novo = { tipo: 'p', ...nv }, com = [];
+    resto.forEach((x, i) => { if (i % 3 === 0) com.push(novo); com.push(x); });
+    return com;
+  }
   return mix;
 }
 // descontos dos patrocinadores pra quem é da Galera (config patro_descontos = {id do patrocinador: texto do desconto})
@@ -791,6 +798,17 @@ function telaDescontos() {
 }
 // patrocinador novo (config patro_novo = {id, ate}): até a data, abre o carrossel com selo NOVO e mostra um aviso uma vez em cada celular
 const patroNovo = () => { const c = S.config.patro_novo; if (!c || !c.id || hojeISO() > String(c.ate || '')) return null; return S.patros.find((p) => p.id === c.id) || null; };
+// semana do patrocinador novo: cartão em destaque na tela inicial, acima do menu
+function destaquePatroNovo() {
+  const p = patroNovo(); if (!p) return '';
+  const link = descontoDe(p) ? linkDesconto(p) : p.link;
+  return `<${link ? `a href="${esc(link)}" target="_blank" rel="noopener"` : 'div'} class="pn-destaque" aria-label="Novo patrocinador: ${esc(p.nome)}${link ? '. Tocar pra chamar no WhatsApp' : ''}">
+    <span class="pn-d-brilho" aria-hidden="true"></span>
+    <span class="pn-d-topo"><span class="pn-d-selo cond">NOVO PATROCINADOR DA GALERA</span></span>
+    <span class="pn-d-img" style="background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt=""></span>
+    <span class="pn-d-pe"><span><b>${esc(p.nome)}</b>${descontoDe(p) ? `<small>Desconto pra Galera: ${esc(descontoDe(p))}</small>` : '<small>Valeu por apoiar o tênis do Portal do Lago!</small>'}</span>${link ? '<span class="pn-d-bt cond">WHATSAPP ›</span>' : ''}</span>
+  </${link ? 'a' : 'div'}>`;
+}
 function anunciarPatroNovo() {
   const p = patroNovo(); if (!p || document.getElementById('patroNovoAviso')) return;
   const chave = 'patro-novo-visto-' + p.id;
