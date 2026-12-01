@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201133027';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201133027';
-import { REGULAMENTO } from './regulamento.js?v=20261201133027';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201133027';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201133027';
+import * as M from './motor.js?v=20261201133511';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201133511';
+import { REGULAMENTO } from './regulamento.js?v=20261201133511';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201133511';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201133511';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -625,6 +625,7 @@ function telaInicio() {
   <nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>
   ${avisoCobranca()}
   <div id="carrossel"></div>
+  ${comDesconto().length ? `<a class="desc-link" href="#/descontos"><span class="desc-ic" aria-hidden="true">%</span><span><b class="cond">DESCONTOS DA GALERA</b><small>${comDesconto().length} ${comDesconto().length === 1 ? 'patrocinador dá' : 'patrocinadores dão'} desconto pra quem é da Galera</small></span><span aria-hidden="true" style="margin-left:auto;font-size:20px">›</span></a>` : ''}
   <div class="faixa" role="marquee" aria-label="Notícias do ranking"><div class="tk">${faixa()}<span class="tk2" aria-hidden="true">${faixa()}</span></div></div>`;
 }
 
@@ -679,11 +680,11 @@ const MENU = [
 // quem saiu do ranking (e não é da coordenação) só vê o próprio perfil e o básico; o banco também não entrega os dados do grupo
 const foraDoRanking = () => !!(S.eu && !S.eu.ativo && !S.eu.admin);
 const LIVRE_FORA = ['Meu perfil', 'Programação', 'Fale conosco', 'Regulamento'];
-const ROTAS_FORA = ['', 'perfil', 'senha', 'privacidade', 'termos', 'regulamento', 'programacao'];
+const ROTAS_FORA = ['', 'perfil', 'senha', 'privacidade', 'termos', 'regulamento', 'programacao', 'descontos'];
 // morador (conta só de torneio): vê os torneios, o perfil e o básico; não entra no ranking
 const soTorneio = () => !!(S.eu && S.eu.so_torneio && !S.eu.admin);
 const LIVRE_TORNEIO = ['Meu perfil', 'Torneios', 'Fale conosco'];
-const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar', 'avisos'];
+const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar', 'avisos', 'descontos'];
 
 function faixa() {
   if (foraDoRanking() || soTorneio()) return '<span><b>GALERA DA RAQUETE</b>Portal do Lago Open de Tênis</span>';
@@ -765,6 +766,29 @@ function slides() {
   if (nv) { const k = mix.findIndex((x) => x.tipo === 'p' && x.id === nv.id); if (k > 0) mix.unshift(mix.splice(k, 1)[0]); }
   return mix;
 }
+// descontos dos patrocinadores pra quem é da Galera (config patro_descontos = {id do patrocinador: texto do desconto})
+const descontoDe = (p) => String(((S.config.patro_descontos || {})[p.id]) || '').trim();
+const comDesconto = () => S.patros.filter((p) => descontoDe(p));
+const linkDesconto = (p) => {
+  const m = /wa\.me\/(\d+)/.exec(p.link || '');
+  return m ? 'https://wa.me/' + m[1] + '?text=' + encodeURIComponent('Olá! Sou da Galera da Raquete' + (S.eu ? ' (' + S.eu.nome + ')' : '') + ' e vi no app o desconto: ' + descontoDe(p) + '. Como faço pra usar?') : (p.link || '');
+};
+function telaDescontos() {
+  const ps = comDesconto(), eu = S.eu, hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  return voltar('Descontos da Galera', 'Vantagens dos patrocinadores pra quem é da Galera') + `<div class="conteudo">
+    ${eu ? `<section class="cartao-membro" aria-label="Cartão de membro da Galera da Raquete"><span class="cm-brilho" aria-hidden="true"></span>
+      <img src="icones/logo.png" alt="" class="cm-logo">
+      <small class="cond">CARTÃO DE MEMBRO</small><b class="cond">${esc(eu.nome)}</b><span>Galera da Raquete · Portal do Lago</span>
+      <span class="cm-data">Válido hoje: ${esc(hoje)}</span></section>
+      <p class="dica" style="text-align:center">Na loja, mostre este cartão aberto no app (ele mostra a data de hoje e brilha, então print não vale).</p>` : ''}
+    ${ps.length ? ps.map((p) => `<article class="card desc-card">
+      <div class="patro cheia" style="margin:0;background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt="${esc(p.nome)}"></div>
+      <b class="cond" style="font-size:19px">${esc(p.nome)}</b>
+      <span class="desc-txt">${esc(descontoDe(p))}</span>
+      ${linkDesconto(p) ? `<a class="btn btn-roxo" href="${esc(linkDesconto(p))}" target="_blank" rel="noopener">Pegar o desconto no WhatsApp</a>` : ''}
+    </article>`).join('') : '<p class="dica">Os descontos dos patrocinadores aparecem aqui em breve.</p>'}
+  </div>`;
+}
 // patrocinador novo (config patro_novo = {id, ate}): até a data, abre o carrossel com selo NOVO e mostra um aviso uma vez em cada celular
 const patroNovo = () => { const c = S.config.patro_novo; if (!c || !c.id || hojeISO() > String(c.ate || '')) return null; return S.patros.find((p) => p.id === c.id) || null; };
 function anunciarPatroNovo() {
@@ -778,7 +802,8 @@ function anunciarPatroNovo() {
     <b id="pnTit" class="cond pn-tit">Temos um novo patrocinador!</b>
     <div class="pn-img" style="background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt="${esc(p.nome)}"></div>
     <span class="pn-tx">Boas-vindas, <b>${esc(p.nome)}</b>! Valeu por apoiar o tênis do Portal do Lago.</span>
-    ${p.link ? `<a class="btn btn-roxo" href="${esc(p.link)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}
+    ${descontoDe(p) ? `<span class="pn-desc"><b class="cond">DESCONTO PRA GALERA</b>${esc(descontoDe(p))}</span>` : ''}
+    ${p.link ? `<a class="btn btn-roxo" href="${esc(descontoDe(p) ? linkDesconto(p) : p.link)}" target="_blank" rel="noopener">${descontoDe(p) ? 'Pegar o desconto no WhatsApp' : 'Chamar no WhatsApp'}</a>` : ''}
     <button type="button" class="btn btn-linha" data-pn-fechar>Fechar</button></div>`;
   const fechar = () => { d.classList.add('sai'); setTimeout(() => d.remove(), 250); document.removeEventListener('keydown', esc_); };
   const esc_ = (e) => { if (e.key === 'Escape') fechar(); };
@@ -804,7 +829,7 @@ function renderCarrossel(dir) {
     : s.tipo === 'anuncie-velho'
     ? `<a class="patro anuncie" href="${esc(linkAnuncio)}" target="_blank" rel="noopener"><span class="anuncie-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" fill="currentColor" fill-opacity=".25"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="anuncie-tx"><b class="cond">ANUNCIE AQUI</b><small>Sua marca pra toda a Galera</small></span></a>`
     : s.tipo === 'p'
-    ? `<${s.link ? `a href="${esc(s.link)}" target="_blank" rel="noopener"` : 'div'} class="patro${/-(slide|faixa)\./.test(s.logo_url || '') ? ' cheia' : ''}${(patroNovo() || {}).id === s.id ? ' novo' : ''}" style="background:${esc(s.fundo || '#fff')}"><img src="${esc(s.logo_url)}" alt="${esc(s.nome)}">${(patroNovo() || {}).id === s.id ? '<span class="patro-selo cond">NOVO PATROCINADOR</span>' : ''}</${s.link ? 'a' : 'div'}>`
+    ? `<${s.link ? `a href="${esc(descontoDe(s) ? linkDesconto(s) : s.link)}" target="_blank" rel="noopener"` : 'div'} class="patro${/-(slide|faixa)\./.test(s.logo_url || '') ? ' cheia' : ''}${(patroNovo() || {}).id === s.id ? ' novo' : ''}" style="background:${esc(s.fundo || '#fff')}"><img src="${esc(s.logo_url)}" alt="${esc(s.nome)}">${(patroNovo() || {}).id === s.id ? '<span class="patro-selo cond">NOVO PATROCINADOR</span>' : ''}${descontoDe(s) ? `<span class="patro-desc"><b class="cond">DESCONTO PRA GALERA</b> ${esc(descontoDe(s))}</span>` : ''}</${s.link ? 'a' : 'div'}>`
     : `<div class="top4"><b class="cond" style="font-size:12px;letter-spacing:1.5px;color:var(--bola)">TOP 4 · ${s.g === 'D' ? 'DYNAMICS (GERAL)' : 'GRUPO ' + s.g}</b><div class="g">${s.js.map((j, k) => `<div><b class="cond" style="color:var(--bola)">${k + 1}º</b><span>${esc(j.nome)}</span><small>${j.tp}</small></div>`).join('')}</div></div>`;
   el.innerHTML = corpo + `<div class="pontos" aria-hidden="true">${sl.map((_, k) => `<i style="width:${k === i ? 22 : 6}px;${k === i ? 'background:var(--roxo)' : ''}"></i>`).join('')}</div>`;
   if (dir && el.firstElementChild) el.firstElementChild.classList.add(dir > 0 ? 'vem-dir' : 'vem-esq');
@@ -2196,10 +2221,11 @@ function adminPatros() {
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="-1" aria-label="Subir ${esc(p.nome)}" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="1" aria-label="Descer ${esc(p.nome)}" ${i === ps.length - 1 ? 'disabled' : ''}>↓</button></div>
       <label class="rot">WhatsApp do patrocinador<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____" value="${esc(foneDoLink(p.link))}"></label>
+      <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço" value="${esc(descontoDe(p))}"></label>
       ${p.link && !foneDoLink(p.link) ? `<span class="dica">Hoje abre: ${esc(p.link)}. Preencha o WhatsApp pra trocar.</span>` : ''}
       ${conf === p.id
         ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroCancelar">Cancelar</button><button type="button" class="btn btn-roxo" style="background:var(--verm)" data-acao="patroApagar" data-id="${p.id}">Confirmar remoção</button></div>`
-        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroPedir" data-id="${p.id}">Remover</button><button type="submit" class="btn btn-roxo">Salvar WhatsApp</button></div>`}
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroPedir" data-id="${p.id}">Remover</button><button type="submit" class="btn btn-roxo">Salvar</button></div>`}
     </form>`).join('')}
     <form data-form="patroNovo" class="patro-adm" style="border-style:dashed">
       <b class="cond" style="font-size:17px">Novo patrocinador</b>
@@ -2207,6 +2233,7 @@ function adminPatros() {
       <label class="rot">Imagem do anúncio (galeria, câmera ou arquivo)<input class="campo" name="arquivo" type="file" accept="image/*" required></label>
       <span class="dica">O app ajusta a imagem no formato do carrossel sem cortar nada (completa as bordas com a cor do fundo).</span>
       <label class="rot">WhatsApp do patrocinador (opcional)<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____"></label>
+      <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço"></label>
       <button type="submit" class="btn btn-roxo">Adicionar patrocinador</button>
     </form></section>`;
 }
@@ -2231,6 +2258,16 @@ async function montarFaixa(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 const PASTA_PATRO = '/storage/v1/object/public/patrocinadores/';
+// guarda o desconto do patrocinador (vazio = sem desconto) no config patro_descontos
+async function salvarDesconto(id, texto) {
+  const t = String(texto || '').trim().replace(/\s+/g, ' ').slice(0, 70);
+  const atual = { ...(S.config.patro_descontos || {}) };
+  if ((atual[id] || '') === t) return;
+  if (t) atual[id] = t; else delete atual[id];
+  let r = await sb.from('config').delete().eq('chave', 'patro_descontos'); if (r.error) throw r.error;
+  r = await sb.from('config').insert({ chave: 'patro_descontos', valor: atual }); if (r.error) throw r.error;
+  S.config.patro_descontos = atual;
+}
 
 function cardBackup() {
   const bs = S.backups || [], auto = bs.find((b) => b.motivo === 'automático');
@@ -2852,7 +2889,8 @@ const FORMS = {
     const fone = f.fone.value.trim();
     if (fone && soDigitos(fone).length < 10) throw new Error('WhatsApp incompleto: coloque o DDD e o número.');
     const r = await sb.from('patrocinadores').update({ link: fone ? zap(fone, TEXTO_PATRO) : null }).eq('id', f.dataset.id); if (r.error) throw r.error;
-  }, 'WhatsApp do patrocinador salvo.'),
+    await salvarDesconto(f.dataset.id, f.desconto ? f.desconto.value : '');
+  }, 'Patrocinador salvo.'),
   patroNovo: (f) => comTrava('Enviando a imagem…', async () => {
     const arq = f.arquivo.files[0], nome = f.nome.value.trim(), fone = f.fone.value.trim();
     if (!arq) throw new Error('Escolha a imagem do anúncio.');
@@ -2870,6 +2908,7 @@ const FORMS = {
     const ate = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
     await sb.from('config').delete().eq('chave', 'patro_novo');
     await sb.from('config').insert({ chave: 'patro_novo', valor: { id: r.data.id, ate } });
+    if (f.desconto && f.desconto.value.trim()) await salvarDesconto(r.data.id, f.desconto.value);
   }, 'Patrocinador adicionado. Já aparece no carrossel.'),
   placar: async (f) => {
     const { sets, r, erro } = lerSets(f); const msg = document.getElementById('placar-msg');
@@ -3261,6 +3300,7 @@ async function render() {
       : rota === 'programacao' ? telaProgramacao()
       : rota === 'resumo' ? await telaResumo()
       : rota === 'regulamento' ? telaRegulamento()
+      : rota === 'descontos' ? telaDescontos()
       : rota === 'admin' ? telaAdmin()
       : telaInicio();
   } catch (e) { console.error(e); html = voltar('Ops') + `<div class="conteudo"><p class="erro">Não consegui carregar: ${esc(e.message || e)}</p></div>`; }
