@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201140254';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201140254';
-import { REGULAMENTO } from './regulamento.js?v=20261201140254';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201140254';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201140254';
+import * as M from './motor.js?v=20261201140815';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201140815';
+import { REGULAMENTO } from './regulamento.js?v=20261201140815';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201140815';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201140815';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -622,7 +622,6 @@ function telaInicio() {
   </section>
   ${cardFinals()}
   ${!eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
-  ${destaquePatroNovo()}
   <nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>
   ${avisoCobranca()}
   <div id="carrossel"></div>
