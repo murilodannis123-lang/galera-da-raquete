@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261129132833';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261129132833';
-import { REGULAMENTO } from './regulamento.js?v=20261129132833';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261129132833';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261129132833';
+import * as M from './motor.js?v=20261201141102';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201141102';
+import { REGULAMENTO } from './regulamento.js?v=20261201141102';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201141102';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201141102';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -486,6 +486,23 @@ const FRASES_V = ['Missão cumprida! Você venceu este mês.', 'Vitória na barr
 const FRASES_D = ['Faz parte. Treina esse backhand e volta mais forte.', 'Não foi dessa vez. Mês que vem tem revanche.', 'Derrota hoje, mas ainda somou pontos.'];
 
 // ---------- telas ----------
+// menu de quadradinhos do início (cada um vê só o que pode abrir)
+const menuHtml = () => `<nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>`;
+// início do morador (conta só de torneio): só os torneios, o perfil e o fale conosco; nada do ranking
+function telaInicioTorneio() {
+  return `
+  <header class="topo">
+    <div class="topo-linha">
+      <span style="width:44px"></span>
+      <button class="logo-btn" data-acao="abertura" aria-label="Ver a abertura de novo"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago"></button>
+      <div class="sino-box">${S.novaVersao ? BTN_ATUALIZAR : ''}<span style="width:44px"></span></div>
+    </div>
+    <h1 class="titulo">Portal do Lago Open de Tênis</h1>
+    <p class="sub-ranking">TORNEIOS</p>
+  </header>
+  ${!S.eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
+  ${menuHtml()}`;
+}
 function telaInicio() {
   const { geral } = posicoes();
   let vsFin = '', cabFin = null;
@@ -622,9 +639,10 @@ function telaInicio() {
   </section>
   ${cardFinals()}
   ${!eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
-  <nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>
+  ${menuHtml()}
   ${avisoCobranca()}
   <div id="carrossel"></div>
+  ${comDesconto().length ? `<a class="desc-link" href="#/descontos"><span class="desc-ic" aria-hidden="true">%</span><span><b class="cond">DESCONTOS DA GALERA</b><small>${comDesconto().length} ${comDesconto().length === 1 ? 'patrocinador dá' : 'patrocinadores dão'} desconto pra quem é da Galera</small></span><span aria-hidden="true" style="margin-left:auto;font-size:20px">›</span></a>` : ''}
   <div class="faixa" role="marquee" aria-label="Notícias do ranking"><div class="tk">${faixa()}<span class="tk2" aria-hidden="true">${faixa()}</span></div></div>`;
 }
 
@@ -679,11 +697,11 @@ const MENU = [
 // quem saiu do ranking (e não é da coordenação) só vê o próprio perfil e o básico; o banco também não entrega os dados do grupo
 const foraDoRanking = () => !!(S.eu && !S.eu.ativo && !S.eu.admin);
 const LIVRE_FORA = ['Meu perfil', 'Programação', 'Fale conosco', 'Regulamento'];
-const ROTAS_FORA = ['', 'perfil', 'senha', 'privacidade', 'termos', 'regulamento', 'programacao'];
-// morador (conta só de torneio): vê os torneios, o perfil e o básico; não entra no ranking
+const ROTAS_FORA = ['', 'perfil', 'senha', 'privacidade', 'termos', 'regulamento', 'programacao', 'descontos'];
+// morador (conta só de torneio): só os torneios e o próprio perfil; não vê nada do ranking (quem é do ranking vê tudo)
 const soTorneio = () => !!(S.eu && S.eu.so_torneio && !S.eu.admin);
 const LIVRE_TORNEIO = ['Meu perfil', 'Torneios', 'Fale conosco'];
-const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar', 'avisos'];
+const ROTAS_TORNEIO = ['', 'perfil', 'senha', 'privacidade', 'termos', 'torneios', 'torneio', 'duplas', 'tplacar'];
 
 function faixa() {
   if (foraDoRanking() || soTorneio()) return '<span><b>GALERA DA RAQUETE</b>Portal do Lago Open de Tênis</span>';
@@ -708,6 +726,8 @@ function faixa() {
   const fin = noticiasFinals();
   itens.unshift(...fin);
   itens.splice(fin.length, 0, ...noticiasPneus());
+  const pn = patroNovo();
+  if (pn) itens.unshift(['⭐ NOVO PATROCINADOR', 'Boas-vindas, ' + pn.nome + '! ' + (descontoDe(pn) ? 'Desconto pra Galera: ' + descontoDe(pn) : 'Valeu por apoiar o tênis do Portal do Lago'), 'faixa-patro']);
   if (ehNatal()) itens.unshift(['🎄 BOAS FESTAS', 'A Galera da Raquete deseja um Feliz Natal e um ótimo 2027 a todos!', 'faixa-natal']);
   if (ehAnoNovo()) itens.unshift(['🎆 FELIZ ' + anoQueVem(), 'Que venha um ano de muito tênis, Galera da Raquete! Feliz Ano Novo!', 'faixa-natal']);
   if (online) itens.unshift(online);   // pra coordenação, quem está online vem primeiro
@@ -756,19 +776,78 @@ function slides() {
   lista.forEach((p, i) => { out.push(p); if (i % 2 === 1 && tops[t]) out.push(tops[t++]); });
   while (tops[t]) out.push(tops[t++]);
   // Anuncie aqui abre o carrossel e volta a cada 4 slides; até o dia da festa, a propaganda da festa vem primeiro e reveza com o Anuncie
-  const festa = hojeISO() <= FESTA_DIA;
+  const festa = hojeISO() <= FESTA_ATE;
   const mix = festa ? [{ tipo: 'festa' }, { tipo: 'anuncie' }] : [{ tipo: 'anuncie' }];
   const cont = contagemRanking(); if (cont) mix.unshift({ tipo: 'contagem', ...cont });
   let vez = 0;
-  // nos últimos dias de inscrição, a festa volta a cada 4 slides (sem revezar com o Anuncie)
-  const reta = hojeISO() >= FESTA_RETA && hojeISO() <= FESTA_ATE;
-  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
+  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && vez++ % 2 === 0 ? 'festa' : 'anuncie' }); });
+  const nv = patroNovo();
+  if (nv) {   // semana do patrocinador novo: abre o carrossel e volta a cada 3 slides
+    const resto = mix.filter((x) => !(x.tipo === 'p' && x.id === nv.id)), novo = { tipo: 'p', ...nv }, com = [];
+    resto.forEach((x, i) => { if (i % 3 === 0) com.push(novo); com.push(x); });
+    return com;
+  }
   return mix;
 }
+// descontos dos patrocinadores pra quem é da Galera (config patro_descontos = {id do patrocinador: texto do desconto})
+const descontoDe = (p) => String(((S.config.patro_descontos || {})[p.id]) || '').trim();
+const comDesconto = () => S.patros.filter((p) => descontoDe(p));
+const linkDesconto = (p) => {
+  const m = /wa\.me\/(\d+)/.exec(p.link || '');
+  return m ? 'https://wa.me/' + m[1] + '?text=' + encodeURIComponent('Olá! Sou da Galera da Raquete' + (S.eu ? ' (' + S.eu.nome + ')' : '') + ' e vi no app o desconto: ' + descontoDe(p) + '. Como faço pra usar?') : (p.link || '');
+};
+function telaDescontos() {
+  const ps = comDesconto(), eu = S.eu, hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  return voltar('Descontos da Galera', 'Vantagens dos patrocinadores pra quem é da Galera') + `<div class="conteudo">
+    ${eu ? `<section class="cartao-membro" aria-label="Cartão de membro da Galera da Raquete"><span class="cm-brilho" aria-hidden="true"></span>
+      <img src="icones/logo.png" alt="" class="cm-logo">
+      <small class="cond">CARTÃO DE MEMBRO</small><b class="cond">${esc(eu.nome)}</b><span>Galera da Raquete · Portal do Lago</span>
+      <span class="cm-data">Válido hoje: ${esc(hoje)}</span></section>
+      <p class="dica" style="text-align:center">Na loja, mostre este cartão aberto no app (ele mostra a data de hoje e brilha, então print não vale).</p>` : ''}
+    ${ps.length ? ps.map((p) => `<article class="card desc-card">
+      <div class="patro cheia" style="margin:0;background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt="${esc(p.nome)}"></div>
+      <b class="cond" style="font-size:19px">${esc(p.nome)}</b>
+      <span class="desc-txt">${esc(descontoDe(p))}</span>
+      ${linkDesconto(p) ? `<a class="btn btn-roxo" href="${esc(linkDesconto(p))}" target="_blank" rel="noopener">Pegar o desconto no WhatsApp</a>` : ''}
+    </article>`).join('') : '<p class="dica">Os descontos dos patrocinadores aparecem aqui em breve.</p>'}
+  </div>`;
+}
+// patrocinador novo (config patro_novo = {id, ate}): até a data, abre o carrossel com selo NOVO e mostra um aviso uma vez em cada celular
+const patroNovo = () => { const c = S.config.patro_novo; if (!c || !c.id || hojeISO() > String(c.ate || '')) return null; return S.patros.find((p) => p.id === c.id) || null; };
+// semana do patrocinador novo: cartão em destaque na tela inicial, acima do menu
+function destaquePatroNovo() {
+  const p = patroNovo(); if (!p) return '';
+  const link = descontoDe(p) ? linkDesconto(p) : p.link;
+  return `<${link ? `a href="${esc(link)}" target="_blank" rel="noopener"` : 'div'} class="pn-destaque" aria-label="Novo patrocinador: ${esc(p.nome)}${link ? '. Tocar pra chamar no WhatsApp' : ''}">
+    <span class="pn-d-brilho" aria-hidden="true"></span>
+    <span class="pn-d-topo"><span class="pn-d-selo cond">NOVO PATROCINADOR DA GALERA</span></span>
+    <span class="pn-d-img" style="background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt=""></span>
+    <span class="pn-d-pe"><span><b>${esc(p.nome)}</b>${descontoDe(p) ? `<small>Desconto pra Galera: ${esc(descontoDe(p))}</small>` : '<small>Valeu por apoiar o tênis do Portal do Lago!</small>'}</span>${link ? '<span class="pn-d-bt cond">WHATSAPP ›</span>' : ''}</span>
+  </${link ? 'a' : 'div'}>`;
+}
+function anunciarPatroNovo() {
+  const p = patroNovo(); if (!p || document.getElementById('patroNovoAviso')) return;
+  const chave = 'patro-novo-visto-' + p.id;
+  try { if (localStorage.getItem(chave)) return; localStorage.setItem(chave, '1'); } catch (_) { return; }
+  const d = document.createElement('div');
+  d.id = 'patroNovoAviso'; d.className = 'pn-fundo'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'pnTit');
+  d.innerHTML = `<div class="pn-caixa"><div class="pn-confete" aria-hidden="true"></div>
+    <small class="cond pn-kick">NOVIDADE NA GALERA</small>
+    <b id="pnTit" class="cond pn-tit">Temos um novo patrocinador!</b>
+    <div class="pn-img" style="background:${esc(p.fundo || '#fff')}"><img src="${esc(p.logo_url)}" alt="${esc(p.nome)}"></div>
+    <span class="pn-tx">Boas-vindas, <b>${esc(p.nome)}</b>! Valeu por apoiar o tênis do Portal do Lago.</span>
+    ${descontoDe(p) ? `<span class="pn-desc"><b class="cond">DESCONTO PRA GALERA</b>${esc(descontoDe(p))}</span>` : ''}
+    ${p.link ? `<a class="btn btn-roxo" href="${esc(descontoDe(p) ? linkDesconto(p) : p.link)}" target="_blank" rel="noopener">${descontoDe(p) ? 'Pegar o desconto no WhatsApp' : 'Chamar no WhatsApp'}</a>` : ''}
+    <button type="button" class="btn btn-linha" data-pn-fechar>Fechar</button></div>`;
+  const fechar = () => { d.classList.add('sai'); setTimeout(() => d.remove(), 250); document.removeEventListener('keydown', esc_); };
+  const esc_ = (e) => { if (e.key === 'Escape') fechar(); };
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-pn-fechar]') || e.target.closest('a.btn')) fechar(); });
+  document.addEventListener('keydown', esc_);
+  document.body.append(d);
+  setTimeout(() => { const b = d.querySelector('a.btn, [data-pn-fechar]'); if (b) b.focus(); }, 300);
+}
 // propaganda da festa no carrossel: aparece até 30/11 (fim das inscrições) e abre a página do convite
-const FESTA_ATE = '2026-11-30', FESTA_RETA = '2026-11-28', FESTA_DIA = '2026-12-05', LINK_FESTA = 'https://galeradaraquete.github.io/';
-// arte da festa: normal → "últimos dias" (a partir de 28/11) → "último dia" (30/11) → "sábado é a nossa festa" (1º a 4/12) → "hoje" (5/12)
-const artesFesta = () => hojeISO() >= FESTA_DIA ? 'icones/festa-hoje.jpg' : hojeISO() > FESTA_ATE ? 'icones/festa-sabado.jpg' : hojeISO() >= FESTA_ATE ? 'icones/festa-ultimo-dia.jpg' : hojeISO() >= FESTA_RETA ? 'icones/festa-ultimo-dias.jpg' : 'icones/festa-2026.jpg';
+const FESTA_ATE = '2026-11-30', LINK_FESTA = 'https://galeradaraquete.github.io/';
 function renderCarrossel(dir) {
   const el = document.getElementById('carrossel'); if (!el) return;
   const sl = slides(); if (!sl.length) { el.innerHTML = ''; return; }
@@ -778,13 +857,13 @@ function renderCarrossel(dir) {
     ? (s.dias === 0 ? `<div class="patro contagem" role="img" aria-label="Amanhã começa o Ranking ${s.ano}"><span class="cont-t" style="text-align:center"><small>É AMANHÃ!</small><b class="cond" style="font-size:26px">Ranking ${s.ano} começa amanhã 🎾</b></span></div>`
       : `<div class="patro contagem" role="img" aria-label="Faltam ${s.dias} dias pro Ranking ${s.ano}"><span class="cont-n cond">${s.dias}</span><span class="cont-t"><small>${s.dias === 1 ? 'FALTA' : 'FALTAM'}</small><b class="cond">${s.dias === 1 ? 'dia' : 'dias'} pro Ranking ${s.ano}</b></span></div>`)
     : s.tipo === 'festa'
-    ? `<a class="patro anuncie-img" href="${LINK_FESTA}" target="_blank" rel="noopener" aria-label="Festa de Encerramento e Finals 2026, sábado 05/12 às 18h30${hojeISO() > FESTA_ATE ? '' : ': clique pra se inscrever na festa'}"><img src="${artesFesta()}" alt="Festa de Encerramento e Finals 2026${hojeISO() > FESTA_ATE ? (hojeISO() >= FESTA_DIA ? ' · hoje é a nossa festa' : ' · sábado é a nossa festa') : hojeISO() >= FESTA_RETA ? ' · últimos dias pra se inscrever, até 30/11' : ''}" width="1432" height="400"></a>`
+    ? `<a class="patro anuncie-img" href="${LINK_FESTA}" target="_blank" rel="noopener" aria-label="Festa de Encerramento e Finals 2026, sábado 05/12 às 18h30: clique pra se inscrever na festa"><img src="icones/festa-2026.jpg" alt="Festa de Encerramento e Finals 2026" width="1432" height="400"></a>`
     : s.tipo === 'anuncie'
     ? `<a class="patro anuncie-img" href="${esc(linkAnuncio)}" target="_blank" rel="noopener" aria-label="Anuncie aqui: falar no WhatsApp"><img src="icones/anuncie-5.jpg" alt="Anuncie aqui" width="1432" height="400"></a>`
     : s.tipo === 'anuncie-velho'
     ? `<a class="patro anuncie" href="${esc(linkAnuncio)}" target="_blank" rel="noopener"><span class="anuncie-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" fill="currentColor" fill-opacity=".25"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="anuncie-tx"><b class="cond">ANUNCIE AQUI</b><small>Sua marca pra toda a Galera</small></span></a>`
     : s.tipo === 'p'
-    ? `<${s.link ? `a href="${esc(s.link)}" target="_blank" rel="noopener"` : 'div'} class="patro${/-(slide|faixa)\./.test(s.logo_url || '') ? ' cheia' : ''}" style="background:${esc(s.fundo || '#fff')}"><img src="${esc(s.logo_url)}" alt="${esc(s.nome)}"></${s.link ? 'a' : 'div'}>`
+    ? `<${s.link ? `a href="${esc(descontoDe(s) ? linkDesconto(s) : s.link)}" target="_blank" rel="noopener"` : 'div'} class="patro${/-(slide|faixa)\./.test(s.logo_url || '') ? ' cheia' : ''}${(patroNovo() || {}).id === s.id ? ' novo' : ''}" style="background:${esc(s.fundo || '#fff')}"><img src="${esc(s.logo_url)}" alt="${esc(s.nome)}">${(patroNovo() || {}).id === s.id ? '<span class="patro-selo cond">NOVO PATROCINADOR</span>' : ''}${descontoDe(s) ? `<span class="patro-desc"><b class="cond">DESCONTO PRA GALERA</b> ${esc(descontoDe(s))}</span>` : ''}</${s.link ? 'a' : 'div'}>`
     : `<div class="top4"><b class="cond" style="font-size:12px;letter-spacing:1.5px;color:var(--bola)">TOP 4 · ${s.g === 'D' ? 'DYNAMICS (GERAL)' : 'GRUPO ' + s.g}</b><div class="g">${s.js.map((j, k) => `<div><b class="cond" style="color:var(--bola)">${k + 1}º</b><span>${esc(j.nome)}</span><small>${j.tp}</small></div>`).join('')}</div></div>`;
   el.innerHTML = corpo + `<div class="pontos" aria-hidden="true">${sl.map((_, k) => `<i style="width:${k === i ? 22 : 6}px;${k === i ? 'background:var(--roxo)' : ''}"></i>`).join('')}</div>`;
   if (dir && el.firstElementChild) el.firstElementChild.classList.add(dir > 0 ? 'vem-dir' : 'vem-esq');
@@ -1029,21 +1108,22 @@ function telaPerfil() {
       <span class="dica">Toque na foto pra trocar · ${e.so_torneio ? 'Morador · torneios' : 'Grupo ' + esc(e.grupo)}${e.admin ? ' · Admin' : ''}</span>
       ${e.foto_url ? '<button type="button" class="link" data-acao="removerFoto">Remover minha foto</button>' : ''}</div>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <label class="rot">Nome no ranking<input class="campo" name="nome" value="${esc(e.nome)}" autocomplete="name" required maxlength="40"></label>
+      <label class="rot">${soTorneio() ? 'Seu nome' : 'Nome no ranking'}<input class="campo" name="nome" value="${esc(e.nome)}" autocomplete="name" required maxlength="40"></label>
       <label class="rot">Celular (WhatsApp)<input class="campo" name="celular" type="tel" inputmode="tel" value="${esc(e.celular || '')}" placeholder="(19) 9____-____" autocomplete="tel"></label>
-      <label class="rot">Nascimento<input class="campo" name="nascimento" type="date" value="${esc(e.nascimento || '')}"><span class="dica" style="font-weight:400">No seu aniversário a faixa da tela inicial dá os parabéns (só o nome, sem idade).</span></label>
+      <label class="rot"${soTorneio() ? ' style="display:none"' : ''}>Nascimento<input class="campo" name="nascimento" type="date" value="${esc(e.nascimento || '')}"><span class="dica" style="font-weight:400">No seu aniversário a faixa da tela inicial dá os parabéns (só o nome, sem idade).</span></label>
     </div>
+    ${soTorneio() ? `<p style="text-align:center"><span class="dica" style="font-size:11px">Seu e-mail só você e a coordenação veem. <a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a></span></p>` : `
     <div class="card" style="display:flex;flex-direction:column;gap:8px;${e.standby ? 'border-color:var(--roxo);background:#EFEAF8' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
         <span><b style="font-size:15px">Standby</b><br><span class="dica">${e.standby ? 'Ligado: fora dos jogos e da classificação até desligar (seus pontos ficam guardados)' : 'Desligado: você joga normalmente. Ligando no meio do mês, seu jogo sem placar vira WO pro adversário.'}</span></span>
         <button type="button" class="switch" role="switch" aria-checked="${e.standby}" data-acao="alterna" data-v="standby" aria-label="Standby"><i></i></button>
       </div>
       <span class="dica" style="font-size:11px">Seu e-mail e sua data de nascimento só você e a coordenação veem. <a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a><br>Standby vale a partir da próxima rodada. Sem pontos no mês e conta pro limite de 60 dias sem jogar (regra 8.2), salvo afastamento médico avisado à coordenação.</span>
-    </div>
+    </div>`}
     <button class="btn btn-bola" type="submit">Salvar</button>
     <p id="perfil-msg" role="status"></p>
-    <a class="btn btn-linha" href="#/pagamentos">Meus pagamentos</a>
-    <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>
+    ${soTorneio() ? '' : `<a class="btn btn-linha" href="#/pagamentos">Meus pagamentos</a>
+    <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>`}
     <a class="btn btn-linha" href="#/senha">Trocar senha</a>
     <button class="btn btn-linha" type="button" data-acao="sair">Sair da conta</button>
   </form>`;
@@ -1701,9 +1781,9 @@ function telaAdmin() {
     <button type="button" class="btn btn-linha" data-acao="verTour">▶ Ver apresentação do app</button>
     ${pends.length ? `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--roxo)"><b class="cond" style="font-size:20px">Inscrições novas (${pends.length})</b><span class="dica">Defina o grupo e a posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo (pontos, vitórias, derrotas, sets e games) e essa pessoa desce uma (regra 5.1). Em branco = último do grupo.</span>
       ${pends.map((j) => `<form data-form="aprovar" data-id="${j.id}" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px">
-        <span><b>${esc(j.nome)}</b>${voltando(j) ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">QUER VOLTAR</span>' : ''}<br><small class="dica">${esc(S.emails[j.id] || '')}${j.celular ? ' · ' + esc(j.celular) : ''}</small></span>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="rot">Grupo<select class="campo" name="grupo" required><option value="">Escolher…</option><option>A</option><option>B</option><option>C</option></select></label>
-        <label class="rot">Posição no grupo<input class="campo" name="pos" type="number" min="1" inputmode="numeric" placeholder="último"></label></div>
+        <span><b>${esc(j.nome)}</b>${voltando(j) ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">QUER VOLTAR</span>' : ''}${j.so_torneio ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">MORADOR · SÓ TORNEIO</span>' : ''}<br><small class="dica">${esc(S.emails[j.id] || '')}${j.celular ? ' · ' + esc(j.celular) : ''}</small></span>
+        ${j.so_torneio ? '<small class="dica">Confira se mora no Portal do Lago. Aprovado, ele só vê os torneios (não entra no ranking).</small>' : `        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="rot">Grupo<select class="campo" name="grupo" required><option value="">Escolher…</option><option>A</option><option>B</option><option>C</option></select></label>
+        <label class="rot">Posição no grupo<input class="campo" name="pos" type="number" min="1" inputmode="numeric" placeholder="último"></label></div>`}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" type="button" data-acao="recusar" data-id="${j.id}">Recusar</button><button class="btn btn-roxo" type="submit">Aprovar</button></div>
       </form>`).join('')}</section>` : ''}
     ${cardAvisarAprovados()}
@@ -2176,10 +2256,11 @@ function adminPatros() {
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="-1" aria-label="Subir ${esc(p.nome)}" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="1" aria-label="Descer ${esc(p.nome)}" ${i === ps.length - 1 ? 'disabled' : ''}>↓</button></div>
       <label class="rot">WhatsApp do patrocinador<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____" value="${esc(foneDoLink(p.link))}"></label>
+      <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço" value="${esc(descontoDe(p))}"></label>
       ${p.link && !foneDoLink(p.link) ? `<span class="dica">Hoje abre: ${esc(p.link)}. Preencha o WhatsApp pra trocar.</span>` : ''}
       ${conf === p.id
         ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroCancelar">Cancelar</button><button type="button" class="btn btn-roxo" style="background:var(--verm)" data-acao="patroApagar" data-id="${p.id}">Confirmar remoção</button></div>`
-        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroPedir" data-id="${p.id}">Remover</button><button type="submit" class="btn btn-roxo">Salvar WhatsApp</button></div>`}
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroPedir" data-id="${p.id}">Remover</button><button type="submit" class="btn btn-roxo">Salvar</button></div>`}
     </form>`).join('')}
     <form data-form="patroNovo" class="patro-adm" style="border-style:dashed">
       <b class="cond" style="font-size:17px">Novo patrocinador</b>
@@ -2187,6 +2268,7 @@ function adminPatros() {
       <label class="rot">Imagem do anúncio (galeria, câmera ou arquivo)<input class="campo" name="arquivo" type="file" accept="image/*" required></label>
       <span class="dica">O app ajusta a imagem no formato do carrossel sem cortar nada (completa as bordas com a cor do fundo).</span>
       <label class="rot">WhatsApp do patrocinador (opcional)<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____"></label>
+      <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço"></label>
       <button type="submit" class="btn btn-roxo">Adicionar patrocinador</button>
     </form></section>`;
 }
@@ -2211,6 +2293,16 @@ async function montarFaixa(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 const PASTA_PATRO = '/storage/v1/object/public/patrocinadores/';
+// guarda o desconto do patrocinador (vazio = sem desconto) no config patro_descontos
+async function salvarDesconto(id, texto) {
+  const t = String(texto || '').trim().replace(/\s+/g, ' ').slice(0, 70);
+  const atual = { ...(S.config.patro_descontos || {}) };
+  if ((atual[id] || '') === t) return;
+  if (t) atual[id] = t; else delete atual[id];
+  let r = await sb.from('config').delete().eq('chave', 'patro_descontos'); if (r.error) throw r.error;
+  r = await sb.from('config').insert({ chave: 'patro_descontos', valor: atual }); if (r.error) throw r.error;
+  S.config.patro_descontos = atual;
+}
 
 function cardBackup() {
   const bs = S.backups || [], auto = bs.find((b) => b.motivo === 'automático');
@@ -2482,11 +2574,11 @@ function paraAvisar() {
   const limite = Date.now() - 10 * 864e5, feitos = avisadosAprovacao();
   return S.jogadores.filter((j) => j.ativo && !j.pendente && j.user_id && j.criado_em && new Date(j.criado_em).getTime() >= limite && !feitos.includes(j.id));
 }
-const msgAprovado = (j) => `Fala, ${String(j.nome || '').trim().split(/\s+/)[0]}! Seu cadastro no app do ranking da Galera da Raquete foi aprovado ✅ Você entrou no grupo ${j.grupo}. É só abrir o app de novo (ou tocar em "Atualizar") que já entra normal: ${LINK_APP}`;
+const msgAprovado = (j) => `Fala, ${String(j.nome || '').trim().split(/\s+/)[0]}! Seu cadastro no app ${j.so_torneio ? 'da Galera da Raquete foi aprovado ✅ Você já pode se inscrever nos torneios.' : 'do ranking da Galera da Raquete foi aprovado ✅ Você entrou no grupo ' + j.grupo + '.'} É só abrir o app de novo (ou tocar em "Atualizar") que já entra normal: ${LINK_APP}`;
 function cardAvisarAprovados() {
   const l = paraAvisar(); if (!l.length) return '';
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--verde)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b class="cond" style="font-size:20px">Aprovados · avisar no zap (${l.length})</b>${l.length > 1 ? '<button class="btn btn-linha" type="button" data-acao="jaAviseiTodos" style="height:38px;font-size:12px;padding:0 12px;width:auto">Já avisei todos</button>' : ''}</div><span class="dica">O app não avisa sozinho. Toque em "Avisar no WhatsApp": abre a conversa com a mensagem pronta, é só enviar. Depois disso ele sai daqui.</span>
-    ${l.map((j) => `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px"><span><b>${esc(j.nome)}</b> · grupo ${esc(j.grupo)}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
+    ${l.map((j) => `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0EDF5;padding-top:8px"><span><b>${esc(j.nome)}</b> · ${j.so_torneio ? 'morador · só torneio' : 'grupo ' + esc(j.grupo)}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
       <div style="display:grid;grid-template-columns:${j.celular ? '1fr 2fr' : '1fr'};gap:8px"><button class="btn btn-linha" type="button" data-acao="jaAvisei" data-id="${j.id}">Já avisei</button>${j.celular ? `<button class="btn btn-zap" type="button" data-acao="avisarZap" data-id="${j.id}">Avisar no WhatsApp</button>` : ''}</div></div>`).join('')}</section>`;
 }
 async function marcarAvisado(id) {
@@ -2496,6 +2588,8 @@ async function marcarAvisado(id) {
 }
 async function aprovar(f) {
   const j = porId(f.dataset.id); if (!j) return;
+  // morador: só libera o acesso aos torneios (sem grupo, sem posição, fora do ranking)
+  if (j.so_torneio) { const r = await sb.from('jogadores').update({ pendente: false }).eq('id', j.id); if (r.error) throw r.error; return; }
   if (!f.grupo.value) throw new Error('Escolha o grupo.');
   let r = await sb.from('jogadores').update({ grupo: f.grupo.value, pendente: false, ativo: true }).eq('id', j.id); if (r.error) throw r.error;
   await entrarNoGrupo({ ...j, ativo: true, pendente: false }, f.grupo.value, Number(f.pos.value) || 0);
@@ -2832,7 +2926,8 @@ const FORMS = {
     const fone = f.fone.value.trim();
     if (fone && soDigitos(fone).length < 10) throw new Error('WhatsApp incompleto: coloque o DDD e o número.');
     const r = await sb.from('patrocinadores').update({ link: fone ? zap(fone, TEXTO_PATRO) : null }).eq('id', f.dataset.id); if (r.error) throw r.error;
-  }, 'WhatsApp do patrocinador salvo.'),
+    await salvarDesconto(f.dataset.id, f.desconto ? f.desconto.value : '');
+  }, 'Patrocinador salvo.'),
   patroNovo: (f) => comTrava('Enviando a imagem…', async () => {
     const arq = f.arquivo.files[0], nome = f.nome.value.trim(), fone = f.fone.value.trim();
     if (!arq) throw new Error('Escolha a imagem do anúncio.');
@@ -2844,8 +2939,13 @@ const FORMS = {
     const up = await sb.storage.from('patrocinadores').upload(caminho, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
     const logo = sb.storage.from('patrocinadores').getPublicUrl(caminho).data.publicUrl;
     const ordem = Math.max(0, ...S.patros.map((p) => p.ordem || 0)) + 1;
-    const r = await sb.from('patrocinadores').insert({ nome, logo_url: logo, fundo, link: fone ? zap(fone, TEXTO_PATRO) : null, ordem });
+    const r = await sb.from('patrocinadores').insert({ nome, logo_url: logo, fundo, link: fone ? zap(fone, TEXTO_PATRO) : null, ordem }).select('id').single();
     if (r.error) { await sb.storage.from('patrocinadores').remove([caminho]); throw r.error; }
+    // anuncia o novo patrocinador por 1 semana (selo no carrossel + aviso uma vez em cada celular)
+    const ate = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    await sb.from('config').delete().eq('chave', 'patro_novo');
+    await sb.from('config').insert({ chave: 'patro_novo', valor: { id: r.data.id, ate } });
+    if (f.desconto && f.desconto.value.trim()) await salvarDesconto(r.data.id, f.desconto.value);
   }, 'Patrocinador adicionado. Já aparece no carrossel.'),
   placar: async (f) => {
     const { sets, r, erro } = lerSets(f); const msg = document.getElementById('placar-msg');
@@ -2867,7 +2967,8 @@ const FORMS = {
     location.hash = tor ? '#/torneio/' + g.torneio : fin ? '#/finals' : '#/';
   },
   perfil: async (f) => {
-    const sw = (k) => f.querySelector(`[data-v="${k}"]`).getAttribute('aria-checked') === 'true';
+    // sem o botão na tela (perfil do morador não tem standby): fica como está
+    const sw = (k) => { const b = f.querySelector(`[data-v="${k}"]`); return b ? b.getAttribute('aria-checked') === 'true' : !!S.eu[k]; };
     if (sw('standby') !== !!S.eu.standby) { try { await mudarStandby(S.eu, sw('standby')); } catch (e) { const m = document.getElementById('perfil-msg'); m.className = 'erro'; m.textContent = e.message; return; } }
     const { error } = await sb.from('jogadores').update({ nome: f.nome.value.trim(), celular: f.celular.value.trim() || null, nascimento: f.nascimento.value || null }).eq('id', S.eu.id);
     const msg = document.getElementById('perfil-msg');
@@ -3237,12 +3338,13 @@ async function render() {
       : rota === 'programacao' ? telaProgramacao()
       : rota === 'resumo' ? await telaResumo()
       : rota === 'regulamento' ? telaRegulamento()
+      : rota === 'descontos' ? telaDescontos()
       : rota === 'admin' ? telaAdmin()
-      : telaInicio();
+      : soTorneio() ? telaInicioTorneio() : telaInicio();
   } catch (e) { console.error(e); html = voltar('Ops') + `<div class="conteudo"><p class="erro">Não consegui carregar: ${esc(e.message || e)}</p></div>`; }
   $app.innerHTML = html;
   if (rota === 'avisos') marcarAvisosVistos();
-  if (!rota) { renderCarrossel(); ligarCarrossel(); encherFaixa(); ligarFinCarrossel(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const tk = document.querySelector('.faixa .tk'); if (tk && !tk.dataset.cheia) { tk.dataset.cheia = '1'; atualizarFaixa(); } }); timerCarrossel = setInterval(() => { const c = document.getElementById('carrossel'); if (c && c.matches(':hover, :focus-within')) return; if (Date.now() - (S.slideMexido || 0) < 9000) return; S.slide++; renderCarrossel(1); }, 5000); }
+  if (!rota && !soTorneio()) { renderCarrossel(); ligarCarrossel(); encherFaixa(); setTimeout(anunciarPatroNovo, 1200); ligarFinCarrossel(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const tk = document.querySelector('.faixa .tk'); if (tk && !tk.dataset.cheia) { tk.dataset.cheia = '1'; atualizarFaixa(); } }); timerCarrossel = setInterval(() => { const c = document.getElementById('carrossel'); if (c && c.matches(':hover, :focus-within')) return; if (Date.now() - (S.slideMexido || 0) < 9000) return; S.slide++; renderCarrossel(1); }, 5000); }
   const f = document.querySelector('form[data-form="placar"]'); if (f) previaPlacar(f);
   aplicarBusca();
   desenharQRs();
@@ -3262,7 +3364,7 @@ function telaEspera() {
   return `<header class="topo" style="padding-bottom:28px"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago" style="width:120px;height:120px;margin-top:12px"><h1 class="titulo">Portal do Lago Open de Tênis</h1><p class="sub-ranking">RANKING</p></header>
   <div class="conteudo" style="max-width:420px;width:100%;margin:0 auto;text-align:center">
     <b class="cond" style="font-size:26px">${voltando(S.eu) ? 'Pedido de volta enviado!' : 'Inscrição enviada!'}</b>
-    <p style="line-height:1.5">Oi, <b>${esc(S.eu.nome)}</b>! A coordenação vai definir seu grupo (A, B ou C) e sua posição no ranking. Quando liberar, o app abre normal. Você continua conectado.</p>
+    <p style="line-height:1.5">Oi, <b>${esc(S.eu.nome)}</b>! ${S.eu.so_torneio ? 'A coordenação vai conferir e liberar seu acesso aos torneios.' : 'A coordenação vai definir seu grupo (A, B ou C) e sua posição no ranking.'} Quando liberar, o app abre normal. Você continua conectado.</p>
     <button class="btn btn-roxo" data-acao="atualizar">Atualizar</button>
     <a class="btn btn-linha" href="${esc(zap(S.config.fale_conosco || '5519997781210', 'Olá! Fiz minha inscrição no app do ranking: ' + S.eu.nome))}" target="_blank" rel="noopener">Falar com a coordenação</a>
     <button class="btn btn-linha" data-acao="sair">Sair da conta</button>
@@ -3274,7 +3376,7 @@ function telaInscricao(email, erro) {
     <p class="dica">Acesso criado para <b>${esc(email)}</b>. Agora seus dados.</p>
     <fieldset class="grupo-op"><legend class="rot">O que você quer?</legend>
       <label class="op-insc"><input type="radio" name="tipo" value="ranking" checked><span><b>Entrar no ranking</b><small>A coordenação define seu grupo e sua posição.</small></span></label>
-      <label class="op-insc"><input type="radio" name="tipo" value="morador"><span><b>Só jogar torneio (morador)</b><small>Pra quem mora no Portal do Lago e não está no ranking. Entra na hora.</small></span></label></fieldset>
+      <label class="op-insc"><input type="radio" name="tipo" value="morador"><span><b>Só jogar torneio (morador)</b><small>Pra quem mora no Portal do Lago e não está no ranking. A coordenação libera seu acesso.</small></span></label></fieldset>
     <label class="rot">Seu nome<input class="campo" name="nome" required maxlength="40" autocomplete="name"></label>
     <label class="rot">Celular (WhatsApp)<input class="campo" name="celular" type="tel" inputmode="tel" placeholder="(19) 9____-____" autocomplete="tel"></label>
     <label class="rot nasc">Nascimento (opcional)<input class="campo" name="nascimento" type="date"></label>
