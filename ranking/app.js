@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201133511';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201133511';
-import { REGULAMENTO } from './regulamento.js?v=20261201133511';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201133511';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201133511';
+import * as M from './motor.js?v=20261201135614';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201135614';
+import { REGULAMENTO } from './regulamento.js?v=20261201135614';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201135614';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201135614';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2904,8 +2904,8 @@ const FORMS = {
     const ordem = Math.max(0, ...S.patros.map((p) => p.ordem || 0)) + 1;
     const r = await sb.from('patrocinadores').insert({ nome, logo_url: logo, fundo, link: fone ? zap(fone, TEXTO_PATRO) : null, ordem }).select('id').single();
     if (r.error) { await sb.storage.from('patrocinadores').remove([caminho]); throw r.error; }
-    // anuncia o novo patrocinador por 15 dias (selo no carrossel + aviso uma vez em cada celular)
-    const ate = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
+    // anuncia o novo patrocinador por 1 semana (selo no carrossel + aviso uma vez em cada celular)
+    const ate = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
     await sb.from('config').delete().eq('chave', 'patro_novo');
     await sb.from('config').insert({ chave: 'patro_novo', valor: { id: r.data.id, ate } });
     if (f.desconto && f.desconto.value.trim()) await salvarDesconto(r.data.id, f.desconto.value);
