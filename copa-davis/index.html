@@ -111,6 +111,7 @@ textarea{min-height:110px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1e1830;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:9;opacity:0;transition:.2s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 .hide{display:none}
+.addj{display:flex;gap:8px;margin:10px 0 0}.addj input{flex:1}
 .nv{display:inline-block;min-width:18px;text-align:center;font-size:11px;font-weight:900;border-radius:5px;padding:1px 4px;margin-right:5px;vertical-align:1px}
 .nvA{background:#e0b400;color:#1e1830}.nvB{background:#9aa3ad;color:#fff}
 .chip-j .nv{margin-right:2px}
@@ -482,10 +483,13 @@ function act(a,d){
       S.conf.forEach(function(c){c.m.forEach(function(mm){["A","B"].forEach(function(t){mm[t]=mm[t].map(function(sl){return sl&&sl.id===d.id?null:sl})})})});
       S.jog=S.jog.filter(function(x){return x.id!==d.id}); ui.excluir=null; break;
     case "addJog":
-      var nomes=$("novos").value.split(/\n|;/).map(function(s){return s.trim()}).filter(Boolean);
+      var nomes=$("novos").value.split(/\n|;|,/).map(function(s){return s.trim()}).filter(Boolean);
       if(!nomes.length) return;
+      var dup=nomes.filter(function(n){return S.jog.some(function(j){return j.name.toLowerCase()===n.toLowerCase()})});
+      if(dup.length){toast("Já está na lista: "+dup.join(", "));return;}
       nomes.forEach(function(n){S.jog.push({id:"j"+(S.seq++),name:n,team:ui.timeJog,joker:false})});
-      toast(nomes.length+" jogador(es) adicionados"); break;
+      toast(nomes.length===1?nomes[0]+" entrou no "+time(ui.timeJog):nomes.length+" jogadores adicionados");
+      var inp=$("novos"); if(inp){inp.value="";inp.blur();} setTimeout(function(){var x=$("novos");x&&x.focus()},0); break;
     case "backup": var b=$("bk"); b.value=JSON.stringify(S); b.classList.remove("hide"); b.select();
       try{navigator.clipboard.writeText(b.value).then(function(){toast("Backup copiado")},function(){})}catch(e){} return;
     case "mostrarBk": var k2=$("bk"); k2.value=""; k2.classList.remove("hide"); $("btRest").classList.remove("hide"); k2.focus(); return;
@@ -737,6 +741,7 @@ function vJogadores(){
   if(A) h+='<div class="card"><div class="dica" style="margin-top:0">Nome do time</div><input type="text" data-nometime="'+t+'" value="'+esc(time(t))+'"></div>';
   h+='<div class="card"><div class="row"><h2 class="sp" style="margin:0">'+lista.length+'/20 jogadores</h2><span class="ct">⭐ '+cor+'/'+MAX_CORINGAS+' coringas</span></div>';
   if(cap()===t&&cor<MAX_CORINGAS) h+='<div class="aviso-ouro">Capitão: toque na ⭐ para escolher os '+MAX_CORINGAS+' coringas do '+esc(time(t))+'. Depois de confirmado, não dá pra trocar.</div>';
+  if(A) h+='<div class="addj"><input type="text" id="novos" placeholder="Nome do novo jogador do '+esc(time(t))+'" autocomplete="off"><button class="btn v" data-a="addJog">+ Adicionar</button></div><div class="dica" style="margin-top:2px">Pode colocar vários separados por vírgula.</div>';
   if(!lista.length) h+='<div class="vazio">Nenhum jogador ainda.</div>';
   lista.forEach(function(j){
     var s=stats(j.id);
@@ -760,7 +765,6 @@ function vJogadores(){
   }
   if(pode()) h+='<div class="dica">🔒 Nível A/B: só capitães e organizador veem. Cada capitão marca o do seu time.</div>';
   h+='<div class="dica">S/D = simples/duplas escaladas · X = entradas extras do coringa'+(A?' · toque no nome para editar · ⭐ marca coringa':'')+'</div></div>';
-  if(A) h+='<div class="card"><h2>Adicionar ao '+esc(time(t))+'</h2><textarea id="novos" placeholder="Um nome por linha (pode colar a lista inteira)"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn p" data-a="addJog">Adicionar</button></div></div>';
   return h;
 }
 function vPins(){
@@ -804,7 +808,7 @@ function render(){
   var jg=p.A+p.B;
   $("lider").textContent=(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
   $("quem").textContent=net.papel?(adm()?"👑 Organizador":"🎾 Capitão "+time(net.papel)):"🔑 Entrar";
-  var foco=document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.placar||document.activeElement.dataset.pt||document.activeElement.dataset.novopin);
+  var foco=document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.placar||document.activeElement.dataset.pt||document.activeElement.dataset.novopin||document.activeElement.id==="novos");
   if(foco) return;
   var y=window.scrollY;
   $("app").innerHTML=vLogin()+{placar:vPlacar,confrontos:vConfrontos,jogadores:vJogadores,relatorio:vRelatorio}[ui.tab]();
@@ -839,6 +843,7 @@ document.addEventListener("focusout",function(e){
 document.addEventListener("keydown",function(e){
   var d=e.target.dataset||{};
   if(e.key==="Enter"&&d.pt){var q=d.pt.split(",");e.target.blur();act("gravar",{c:q[0],m:q[1]});return;}
+  if(e.key==="Enter"&&e.target.id==="novos"){act("addJog",{});return;}
   if(e.key==="Enter"){ if(e.target.id==="pin") act("entrar",{}); else if(d.nome||d.placar) e.target.blur(); }
 });
 (function(){
