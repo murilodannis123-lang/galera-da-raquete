@@ -29,7 +29,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Festa de Encerramento & Finals 2026 · Galera da Raquete</title>
-<meta name="description" content="Sábado, 05/12 às 18h30 · Rodízio de pizzas e música ao vivo. Tenistas confirmam até 09/11; de 10/11 a 30/11 abre pra amigos.">
+<meta name="description" content="Sábado, 05/12 às 18h30 · Rodízio de pizzas e música ao vivo. Tenistas confirmam até 09/11; de 10/11 a 03/12 abre pra amigos.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Galera da Raquete · Portal do Lago">
 <meta property="og:locale" content="pt_BR">
@@ -590,7 +590,7 @@ img{display:block;max-width:100%}
     <h3 id="hVag">Garanta sua vaga</h3>
     <ol class="fases" aria-label="Calendário de inscrições">
       <li data-fase="1"><span class="f-data">ATÉ 09/11</span><b>Tenistas do ranking</b><small>+ família de 1º grau: cônjuge, filhos, pais e irmãos</small><i class="f-agora">AGORA</i></li>
-      <li data-fase="2"><span class="f-data">10/11 A 30/11</span><b>Aberto pra amigos</b><small>Amigos e conhecidos podem confirmar e ser incluídos</small><i class="f-agora">AGORA</i></li>
+      <li data-fase="2"><span class="f-data">10/11 A 03/12</span><b>Aberto pra amigos</b><small>Amigos e conhecidos podem confirmar e ser incluídos</small><i class="f-agora">AGORA</i></li>
       <li data-fase="3"><span class="f-data">05/12 · 18H30</span><b>A festa!</b><small>Área de lazer da quadra de tênis</small></li>
     </ol>
     <div class="vagas-top">
@@ -753,7 +753,7 @@ img{display:block;max-width:100%}
 const CONFIG = {
   dataHora: "2026-12-05T18:30:00-03:00",
   fase2: "2026-11-10T00:00:00-03:00",   // até 09/11: só tenistas do ranking + família de 1º grau
-  prazo: "2026-11-30T23:59:59-03:00",   // de 10/11 a 30/11: aberto pra amigos e conhecidos
+  prazo: "2026-12-03T23:59:59-03:00",   // de 10/11 a 03/12 (prorrogado de 30/11): aberto pra amigos e conhecidos
   vagas: 100,
   precos: { tenista: 25, visitante: 45, crianca: 25, bebe: 0 },
   local: {
@@ -775,7 +775,7 @@ const CONFIG = {
 };
 
 /* ---------- se o celular guardou uma versão velha do convite, recarrega a nova ---------- */
-const VERSAO = "202611291135";
+const VERSAO = "202612030853";
 (async () => {
   try {
     const r = await fetch("versao.txt?t=" + Date.now(), { cache: "no-store" });
@@ -987,7 +987,7 @@ const Fase = (() => {
   const MES = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
   $("prazoQuem").textContent = n === 1 ? "Tenistas: confirme até" : "Aberto pra amigos até";
   $("prazoData").textContent = limite.getDate() + " DE " + MES[limite.getMonth()];
-  $("confSub").textContent = "Sábado, 05/12 às 18h30 · " + (n === 1 ? "tenistas confirmam até 09/11" : "confirmações até 30/11");
+  $("confSub").textContent = "Sábado, 05/12 às 18h30 · " + (n === 1 ? "tenistas confirmam até 09/11" : "confirmações até hoje, 03/12, às 23h59");
   if (n === 1) {
     $("avisoFase").hidden = false;
     $("avisoFase").textContent = "Até 09/11 a confirmação é só pra tenistas do ranking, com a família de 1º grau. Amigos e conhecidos entram a partir de 10/11.";
