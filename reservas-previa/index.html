@@ -233,6 +233,13 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .dia{width:54px;height:60px;border-radius:14px}
 .dia.on{background:var(--noite);border-color:var(--noite);color:#F5C542}
 
+.acesso{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1.5px solid var(--linha);background:#fff}
+.acesso b{display:block;font-size:15px}.acesso span{font-size:12.5px;color:var(--tinta2)}
+.acesso>div:nth-child(2){flex:1;min-width:0}
+.acesso .av{width:40px;height:40px;border-radius:50%;background:var(--noite);color:#F5C542;font:800 18px/40px 'Barlow Semi Condensed',sans-serif;text-align:center;flex:none}
+.acesso.resp{border-color:#E2B33C;background:#FFF9E8}
+.acesso.resp em{font:800 12px/1 Inter;font-style:normal;color:#8A6410;background:#FCE7A8;border-radius:99px;padding:5px 8px}
+.acesso.vazio{border-style:dashed;background:#FCFCFD}.acesso.vazio .av{background:#EEF0F4;color:var(--tinta2)}
 </style>
 </head>
 <body>
@@ -368,6 +375,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   ];
   var CASAS = {'Quadra D · Lote 15':['murilo','carla'], 'Quadra B · Lote 8':['juliana']};
   var MAX_ACESSOS = 2;
+  var RESP = {'Quadra D · Lote 15':'murilo', 'Quadra B · Lote 8':'juliana'};
   var PESSOAS = {murilo:USUARIOS[0], carla:USUARIOS[1], juliana:USUARIOS[2]};
   var EU = USUARIOS[0];
   // lista de responsáveis por unidade (fictícia) — vem da administração
@@ -768,7 +776,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
           var uso = ['tenis','beach','futsal'].map(function(e){ return esp(e).nome.split(' ')[0] + ' ' + usoCasa(c, e).length; }).join(' · ') + ' reservas ativas';
           d.innerHTML = '<div class="linha1"><div><b>' + c + '</b><br><small>' + membros.length + ' de 2 acessos · ' + uso + '</small></div>' + (SUSPENSAS[c] ? '<span class="tag-susp">SUSPENSA até ' + SUSPENSAS[c] + '</span>' : '') + '</div>';
           membros.forEach(function(pid){
-            var m = document.createElement('div'); m.className = 'membro'; m.innerHTML = '<span>' + PESSOAS[pid].nome + '</span>';
+            var m = document.createElement('div'); m.className = 'membro'; m.innerHTML = '<span>' + PESSOAS[pid].nome + (respDe(c) === pid ? ' <b style="font-size:11px;color:#8A6410">responsável</b>' : '') + '</span>';
             var rb = document.createElement('button'); rb.className = 'btn-cancelar'; rb.textContent = 'Remover';
             rb.onclick = function(){ CASAS[c] = CASAS[c].filter(function(x){ return x !== pid; }); Object.keys(reservas).forEach(function(k){ if (reservas[k].pid === pid && !passado(parseChave(k).d, parseChave(k).h)) delete reservas[k]; }); toast(PESSOAS[pid].nome + ' removido(a); reservas futuras canceladas'); desenha(); };
             m.appendChild(rb); d.appendChild(m);
@@ -930,6 +938,64 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     sheet.appendChild(botao('Fechar', 'btn-linha', fechar));
     fundo.classList.add('on');
   };
+
+  // ===== RESPONSÁVEL E 2º ACESSO =====
+  function respDe(casa){ var m = CASAS[casa] || []; if (!RESP[casa] || m.indexOf(RESP[casa]) < 0) RESP[casa] = m[0]; return RESP[casa]; }
+  document.getElementById('bMinhaCasa').onclick = abrirAcessos;
+  function abrirAcessos(){
+    var casa = EU.casa, membros = CASAS[casa] || [], resp = respDe(casa), souResp = resp === EU.id;
+    var segundo = membros.filter(function(p){ return p !== resp; })[0];
+    sheet.innerHTML = '<h3>Acessos da casa</h3><p style="margin-top:-6px">' + casaTxt(casa) + '</p>';
+    var box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+    // responsável
+    box.insertAdjacentHTML('beforeend', '<div class="acesso resp"><div class="av">' + pNome(PESSOAS[resp].nome).charAt(0) + '</div><div><b>' + PESSOAS[resp].nome + (resp === EU.id ? ' (você)' : '') + '</b><span>Responsável pela casa</span></div><em>1</em></div>');
+    // segundo
+    if (segundo) {
+      var row = document.createElement('div'); row.className = 'acesso';
+      row.innerHTML = '<div class="av">' + pNome(PESSOAS[segundo].nome).charAt(0) + '</div><div><b>' + PESSOAS[segundo].nome + (segundo === EU.id ? ' (você)' : '') + '</b><span>2º acesso</span></div>';
+      if (souResp) { var x = document.createElement('button'); x.className = 'btn-cancelar'; x.textContent = 'Tirar acesso'; x.onclick = function(){ confirmaTirar(casa, segundo); }; row.appendChild(x); }
+      box.appendChild(row);
+    } else {
+      var vazio = document.createElement('div'); vazio.className = 'acesso vazio';
+      vazio.innerHTML = '<div class="av">+</div><div><b>2º acesso livre</b><span>' + (souResp ? 'Você pode dar acesso pra mais uma pessoa da casa' : 'Só o responsável pode adicionar') + '</span></div>';
+      box.appendChild(vazio);
+    }
+    sheet.appendChild(box);
+    if (souResp && !segundo) sheet.appendChild(botao('Dar acesso pra outra pessoa', 'btn-bola', abrirConvite));
+    if (!souResp) { var s = botao('Sair da casa (apagar meu acesso)', 'btn-linha', function(){ tirar(casa, EU.id, true); }); s.style.cssText = 'color:var(--verm);border-color:#F0C9C9'; sheet.appendChild(s); }
+    sheet.insertAdjacentHTML('beforeend', '<p style="font-size:12.5px">' + (souResp ? 'Você é o responsável e não pode sair por aqui. Pra trocar o responsável, fale com a administração.' : 'Quem cuida dos acessos da casa é o responsável, ' + pNome(PESSOAS[resp].nome) + '.') + '</p>');
+    sheet.appendChild(botao('Fechar', 'btn-linha', fechar));
+    fundo.classList.add('on');
+  }
+  function confirmaTirar(casa, pid){
+    sheet.innerHTML = '<h3>Tirar o acesso de ' + pNome(PESSOAS[pid].nome) + '?</h3><p>' + PESSOAS[pid].nome + ' não vai mais conseguir entrar nem reservar. As reservas futuras dele(a) são canceladas e os horários ficam livres. Depois você pode dar o 2º acesso pra outra pessoa.</p>';
+    var b = botao('Sim, tirar acesso', 'btn-linha', function(){ tirar(casa, pid, false); }); b.style.cssText = 'color:var(--verm);border-color:#F0C9C9'; sheet.appendChild(b);
+    sheet.appendChild(botao('Voltar', 'btn-bola', abrirAcessos));
+  }
+  function tirar(casa, pid, saiu){
+    CASAS[casa] = (CASAS[casa] || []).filter(function(x){ return x !== pid; });
+    Object.keys(reservas).forEach(function(k){ var r = parseChave(k); if (reservas[k].pid === pid && !passado(r.d, r.h)) { delete reservas[k]; vagou(k, pid); } });
+    var nome = PESSOAS[pid].nome; USUARIOS = USUARIOS.filter(function(u){ return u.id !== pid; });
+    fechar();
+    if (saiu) { EU = USUARIOS[0]; mostra('vLogin'); toast(nome + ' saiu da casa'); }
+    else { render(); toast('Acesso de ' + nome + ' tirado'); }
+  }
+  function abrirConvite(){
+    sheet.innerHTML = '<h3>Dar acesso pra outra pessoa</h3><p>Só pra quem mora na casa e tem 18 anos ou mais. A pessoa recebe um convite no e-mail pra criar a própria senha.</p>'
+      + '<div class="campo"><label for="cvNome">Nome completo</label><input id="cvNome" placeholder="Nome e sobrenome"></div>'
+      + '<div class="campo" style="margin-top:10px"><label for="cvEmail">E-mail</label><input id="cvEmail" type="email" placeholder="email@exemplo.com"></div>'
+      + '<label class="check" style="margin-top:10px"><input type="checkbox" id="cvMaior"><span>Essa pessoa mora na casa e tem 18 anos ou mais.</span></label>'
+      + '<div class="erro-msg" id="erroCv"></div>';
+    sheet.appendChild(botao('Enviar convite', 'btn-bola', function(){
+      var n = document.getElementById('cvNome').value.trim(), em = document.getElementById('cvEmail').value.trim();
+      if (!erro('erroCv', n.split(/\s+/).length < 2 ? 'Coloque nome e sobrenome.' : !EMAIL_OK.test(em) ? 'Coloque um e-mail válido.' : !document.getElementById('cvMaior').checked ? 'Confirme que a pessoa mora na casa e tem 18 anos ou mais.' : '')) return;
+      var id = 'conv' + Date.now(), p = {id:id, nome:nomeExib(n), casa:EU.casa, rot:pNome(nomeExib(n)) + ' · ' + curto(EU.casa)};
+      sheet.innerHTML = '<h3>Convite enviado</h3><p>' + nomeExib(n) + ' recebe um e-mail em <b>' + em + '</b>. Quando criar a senha, o acesso fica ativo e aparece aqui.</p>';
+      sheet.appendChild(botao('(Prévia) Simular: ' + pNome(n) + ' aceitou', 'btn-bola', function(){ PESSOAS[id] = p; (CASAS[EU.casa] = CASAS[EU.casa] || []).push(id); USUARIOS.push(p); render(); abrirAcessos(); toast(p.nome + ' agora tem acesso'); }));
+      sheet.appendChild(botao('Fechar', 'btn-linha', fechar));
+    }));
+    sheet.appendChild(botao('Voltar', 'btn-linha', abrirAcessos));
+  }
 
   render();
   mostra('vLogin');
