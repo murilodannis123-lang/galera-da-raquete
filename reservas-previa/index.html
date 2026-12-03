@@ -240,6 +240,17 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .acesso.resp{border-color:#E2B33C;background:#FFF9E8}
 .acesso.resp em{font:800 12px/1 Inter;font-style:normal;color:#8A6410;background:#FCE7A8;border-radius:99px;padding:5px 8px}
 .acesso.vazio{border-style:dashed;background:#FCFCFD}.acesso.vazio .av{background:#EEF0F4;color:var(--tinta2)}
+.esp-seg{align-items:start}
+.esp-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.esp-col>button{width:100%}
+.esp-chips{display:flex;flex-direction:column;gap:4px;align-items:center}
+.esp-chips:empty{display:none}
+.esp-seg .chip-res{height:auto;display:inline-block;font:700 11.5px/1 Inter,sans-serif;color:#1E2140;background:#F5C542;border-radius:99px;padding:5px 9px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;box-shadow:none}
+.esp-seg .chip-res:active{transform:scale(.96)}
+.ag-head .q .qc{font:700 11px/1 Inter,sans-serif;padding:4px 8px;border-radius:99px;margin-top:2px}
+.ag-head .q .qc.ok{background:#FFF4CF;color:#8A6410;border:1px solid #E7CF4A}
+.ag-head .q .qc.usado{background:#EEF0F4;color:#6B6F82}
+.agenda-tit{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 8px}
 </style>
 </head>
 <body>
@@ -878,7 +889,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   function renderGrade(){
     var el = document.getElementById('agenda'), d = diasLista[diaSel], e = esp(espSel), nq = e.quadras.length;
     var cols = '46px repeat(' + nq + ',minmax(0,1fr))';
-    var html = '<div class="ag-head" style="grid-template-columns:' + cols + '"><span></span>' + e.quadras.map(function(n, qi){ return '<div class="q">' + quadraSVG(espSel) + (nq > 1 ? 'Quadra ' + (qi + 1) : 'Quadra') + '</div>'; }).join('') + '</div>';
+    var html = '<div class="ag-head" style="grid-template-columns:' + cols + '"><span></span>' + e.quadras.map(function(n, qi){ var u = usoSemana(EU.id, espSel, qi + 1, d); return '<div class="q">' + quadraSVG(espSel) + (nq > 1 ? 'Quadra ' + (qi + 1) : 'Quadra') + (u ? '<small class="qc usado">usada ' + DIAS_SEM[u.d.getDay()].toLowerCase() + ' ' + hh(u.h) + '</small>' : '<small class="qc ok">crédito livre</small>') + '</div>'; }).join('') + '</div>';
     var linhas = 0;
     horasDe(espSel).forEach(function(h){
       if (passado(d, h + 1)) return;
@@ -997,6 +1008,36 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     sheet.appendChild(botao('Voltar', 'btn-linha', abrirAcessos));
   }
 
+  // ===== RESERVAS EMBAIXO DE CADA ESPORTE =====
+  function renderEsportes(){
+    var el = document.getElementById('esportes'); el.innerHTML = '';
+    var minhas = ativasDe(EU.id);
+    ESPORTES.forEach(function(e){
+      var col = document.createElement('div'); col.className = 'esp-col';
+      var b = document.createElement('button'); b.className = e.id === espSel ? 'on' : '';
+      b.setAttribute('role','tab'); b.setAttribute('aria-selected', e.id === espSel);
+      b.innerHTML = ICONES[e.id] + '<span>' + (e.id === 'beach' ? 'Beach' : e.nome) + '</span>';
+      b.onclick = function(){ espSel = e.id; quadra = 1; render(); };
+      col.appendChild(b);
+      var lista = minhas.filter(function(m){ return m.e === e.id; });
+      var chips = document.createElement('div'); chips.className = 'esp-chips';
+      lista.forEach(function(m){
+        var c = document.createElement('button'); c.className = 'chip-res';
+        var hojeK = chaveDia(m.d) === chaveDia(hoje);
+        c.textContent = (hojeK ? 'Hoje' : DIAS_SEM[m.d.getDay()]) + ' ' + hh(m.h) + (e.quadras.length > 1 ? ' · Q' + m.q : '');
+        c.setAttribute('aria-label', 'Sua reserva: ' + e.nome + ', ' + nomeQuadra(m.e, m.q) + ', ' + fmtDia(m.d) + ' às ' + hh(m.h) + '. Toque pra cancelar');
+        c.onclick = function(){ abrirCancelar(m); };
+        chips.appendChild(c);
+      });
+      col.appendChild(chips);
+      el.appendChild(col);
+    });
+    document.getElementById('ola').textContent = 'Olá, ' + pNome(EU.nome);
+    document.getElementById('endTopo').textContent = casaTxt(EU.casa);
+  }
+  function renderMinhas(){ var el = document.getElementById('proximas'); el.hidden = true; el.innerHTML = ''; }
+
+  function renderCasa(){ var el = document.getElementById('casaCard'); el.hidden = true; el.innerHTML = ''; }
   render();
   mostra('vLogin');
 })();
