@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261203195554';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261203195554';
-import { REGULAMENTO } from './regulamento.js?v=20261203195554';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261203195554';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261203195554';
+import * as M from './motor.js?v=20261203200130';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261203200130';
+import { REGULAMENTO } from './regulamento.js?v=20261203200130';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261203200130';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261203200130';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -816,11 +816,12 @@ function slides() {
   lista.forEach((p, i) => { out.push(p); if (i % 2 === 1 && tops[t]) out.push(tops[t++]); });
   while (tops[t]) out.push(tops[t++]);
   // Anuncie aqui abre o carrossel e volta a cada 4 slides; até o dia da festa, a propaganda da festa vem primeiro e reveza com o Anuncie
-  const festa = hojeISO() <= FESTA_ATE;
+  // do último dia de inscrição até o dia da festa: a festa abre o carrossel e volta a cada 4 slides (sem revezar)
+  const festa = hojeISO() <= FESTA_DIA, reta = hojeISO() >= FESTA_ATE;
   const mix = festa ? [{ tipo: 'festa' }, { tipo: 'anuncie' }] : [{ tipo: 'anuncie' }];
   const cont = contagemRanking(); if (cont) mix.unshift({ tipo: 'contagem', ...cont });
   let vez = 0;
-  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && vez++ % 2 === 0 ? 'festa' : 'anuncie' }); });
+  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
   const nv = patroNovo();
   if (nv) {   // semana do patrocinador novo: abre o carrossel e volta a cada 3 slides
     const resto = mix.filter((x) => !(x.tipo === 'p' && x.id === nv.id)), novo = { tipo: 'p', ...nv }, com = [];
@@ -887,7 +888,9 @@ function anunciarPatroNovo() {
   setTimeout(() => { const b = d.querySelector('a.btn, [data-pn-fechar]'); if (b) b.focus(); }, 300);
 }
 // propaganda da festa no carrossel: aparece até 30/11 (fim das inscrições) e abre a página do convite
-const FESTA_ATE = '2026-11-30', LINK_FESTA = 'https://galeradaraquete.github.io/';
+const FESTA_ATE = '2026-12-03', FESTA_DIA = '2026-12-05', LINK_FESTA = 'https://galeradaraquete.github.io/';
+// arte da festa: último dia de inscrição (03/12) → "amanhã é a festa da galera" (04/12) → "hoje é a festa da galera" (05/12)
+const artesFesta = () => { const h = hojeISO(); return h >= FESTA_DIA ? ['icones/festa-hoje-galera.jpg', 'hoje é a festa da galera'] : h > FESTA_ATE ? ['icones/festa-amanha-galera.jpg', 'amanhã é a festa da galera'] : h === FESTA_ATE ? ['icones/festa-ultimo-dia.jpg', 'último dia pra se inscrever, até 23h59'] : ['icones/festa-2026.jpg', 'clique pra se inscrever na festa']; };
 function renderCarrossel(dir) {
   const el = document.getElementById('carrossel'); if (!el) return;
   const sl = slides(); if (!sl.length) { el.innerHTML = ''; return; }
@@ -897,7 +900,7 @@ function renderCarrossel(dir) {
     ? (s.dias === 0 ? `<div class="patro contagem" role="img" aria-label="Amanhã começa o Ranking ${s.ano}"><span class="cont-t" style="text-align:center"><small>É AMANHÃ!</small><b class="cond" style="font-size:26px">Ranking ${s.ano} começa amanhã 🎾</b></span></div>`
       : `<div class="patro contagem" role="img" aria-label="Faltam ${s.dias} dias pro Ranking ${s.ano}"><span class="cont-n cond">${s.dias}</span><span class="cont-t"><small>${s.dias === 1 ? 'FALTA' : 'FALTAM'}</small><b class="cond">${s.dias === 1 ? 'dia' : 'dias'} pro Ranking ${s.ano}</b></span></div>`)
     : s.tipo === 'festa'
-    ? `<a class="patro anuncie-img" href="${LINK_FESTA}" target="_blank" rel="noopener" aria-label="Festa de Encerramento e Finals 2026, sábado 05/12 às 18h30: clique pra se inscrever na festa"><img src="icones/festa-2026.jpg" alt="Festa de Encerramento e Finals 2026" width="1432" height="400"></a>`
+    ? `<a class="patro anuncie-img" href="${LINK_FESTA}" target="_blank" rel="noopener" aria-label="Festa de Encerramento e Finals 2026, sábado 05/12 às 18h30: ${artesFesta()[1]}"><img src="${artesFesta()[0]}" alt="Festa de Encerramento e Finals 2026" width="1432" height="400"></a>`
     : s.tipo === 'anuncie'
     ? `<a class="patro anuncie-img" href="${esc(linkAnuncio)}" target="_blank" rel="noopener" aria-label="Anuncie aqui: falar no WhatsApp"><img src="icones/anuncie-5.jpg" alt="Anuncie aqui" width="1432" height="400"></a>`
     : s.tipo === 'anuncie-velho'
