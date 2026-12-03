@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261201141102';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201141102';
-import { REGULAMENTO } from './regulamento.js?v=20261201141102';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261201141102';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261201141102';
+import * as M from './motor.js?v=20261203195554';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261203195554';
+import { REGULAMENTO } from './regulamento.js?v=20261203195554';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261203195554';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261203195554';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,7 +168,7 @@ const COLS = 'id,user_id,nome,grupo,celular,mostrar_niver,standby,foto_url,admin
 async function rpcLista(nome) { const { data, error } = await sb.rpc(nome); if (error) throw error; return data || []; }
 async function carregar() {
   // tudo que não depende de nada vai junto (menos idas e voltas = abre mais rápido)
-  const extras = Promise.all([sb.from('cobrancas').select('*').order('criado_em'), todas(() => sb.from('pagamentos').select('*').order('cobranca').order('jogador')), todas(() => sb.from('finals_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('temporada_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('torneio_jogos').select('*').order('criado_em')), todas(() => sb.from('torneio_inscricao').select('*').order('torneio').order('jogador'))]);
+  const extras = Promise.all([sb.from('cobrancas').select('*').order('criado_em'), todas(() => sb.from('pagamentos').select('*').order('cobranca').order('jogador')), todas(() => sb.from('finals_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('temporada_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('torneio_jogos').select('*').order('criado_em')), todas(() => sb.from('torneio_inscricao').select('*').order('torneio').order('jogador')), todas(() => sb.from('aceite_termos').select('*').order('ano').order('jogador'))]);
   const [jg, ms, av, pt, cf, fi, fv, fj] = await Promise.all([
     // banco sem a coluna so_torneio (SQL do torneio ainda não rodado): carrega sem ela
     todas(() => sb.from('jogadores').select(COLS).order('id')).then((r) => (r.error && /so_torneio/.test(r.error.message || '') ? todas(() => sb.from('jogadores').select(COLS.replace(',so_torneio', '')).order('id')) : r)),
@@ -189,11 +189,12 @@ async function carregar() {
   S.eu = S.jogadores.find((j) => j.user_id === S.uid) || null;
   const [jogos, meus, niver, emails, backups] = await Promise.all([S.mesAtual ? jogosDoMes(S.mesAtual.id) : [], S.eu ? rpcLista('meus_dados') : [], S.eu ? rpcLista('aniversariantes_hoje') : [], S.eu && S.eu.admin ? rpcLista('admin_emails') : [], S.eu && S.eu.admin ? rpcLista('lista_backups').catch(() => []) : []]);
   S.backups = backups;
-  const [cb, pg, fr, tr, tj, ti] = await extras;
+  const [cb, pg, fr, tr, tj, ti, at] = await extras;
   S.tjogos = tj.error ? null : tj.data;   // jogos dos torneios (null = ainda não ativado no banco)
   S.cobrancas = cb.error ? [] : cb.data; S.pagamentos = pg.error ? [] : pg.data;
   S.fresp = fr.error ? null : fr.data;   // null = tabela ainda não existe: a pergunta não aparece
   S.tresp = tr.error ? null : tr.data;
+  S.aceites = at.error ? null : at.data;   // aceite da política/termos por temporada (null = ainda não ativado no banco)
   S.tinsc = ti.error ? null : ti.data;   // inscrições dos torneios (null = ainda não ativado no banco)   // respostas "vou continuar no ranking do ano que vem" (null = ainda não ativado no banco)
   aquecerFotos();
   S.jogos = jogos;
@@ -262,8 +263,45 @@ function perguntaTemporada() {
 }
 const respTemp = (id, T = anoRanking() + 1) => (S.tresp || []).find((r) => r.ano === T && r.jogador === id);
 function tocarVamos() { try { const a = new Audio('vamos.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) { /* sem som */ } }
+// aceite da política de privacidade e dos termos (LGPD) ao confirmar a temporada; menor de 18 anos: com o responsável
+const aceiteDe = (id, T = anoRanking() + 1) => (S.aceites || []).find((a) => a.ano === T && a.jogador === id);
+const versaoTermos = () => 'privacidade ' + PRIVACIDADE_DATA + ' · termos ' + TERMOS_DATA;
+function pedirAceite(T, depois, teste) {
+  const d = document.createElement('div'); d.className = 'niver'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Antes de confirmar o ranking ' + T);
+  d.innerHTML = `<div class="niver-c" style="text-align:left;gap:10px"><small style="align-self:center">RANKING ${T}</small><b class="cond" style="font-size:24px;align-self:center">Antes de confirmar</b>
+    <p style="font-size:14px;line-height:1.45;margin:0">Pra jogar o ranking ${T}, o app usa seu <strong style="font:inherit;font-weight:800">nome, foto, grupo, resultados e celular</strong> (pra combinar os jogos). E-mail, data de nascimento e pagamentos só você e a coordenação veem. Não vendemos nem passamos seus dados pra ninguém, e você pode pedir pra corrigir ou apagar quando quiser.</p>
+    <p style="font-size:14px;margin:0"><a href="#" data-texto="privacidade" style="color:var(--bola)">Política de privacidade</a> · <a href="#" data-texto="termos" style="color:var(--bola)">Termos de uso</a></p>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35"><input type="checkbox" id="acOk" style="width:22px;height:22px;flex:none;margin-top:1px"><span><strong style="font:inherit;font-weight:800">Li e concordo</strong> com a Política de privacidade e os Termos de uso do ranking ${T}.</span></label>
+    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend style="font-size:14px;font-weight:700;margin-bottom:4px">O jogador tem menos de 18 anos?</legend>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="btn btn-linha" style="gap:8px"><input type="radio" name="acMenor" value="nao" checked> Não</label><label class="btn btn-linha" style="gap:8px"><input type="radio" name="acMenor" value="sim"> Sim</label></div></fieldset>
+    <div id="acResp" style="display:none;flex-direction:column;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 12px">
+      <label style="font-size:13px;font-weight:700">Nome do pai, da mãe ou do responsável legal<input id="acNome" class="campo" autocomplete="name" style="margin-top:4px;width:100%;box-sizing:border-box"></label>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.35"><input type="checkbox" id="acAutorizo" style="width:22px;height:22px;flex:none"><span>Sou o pai, a mãe ou o responsável legal e <strong style="font:inherit;font-weight:800">autorizo</strong> o uso dos dados e da foto do jogador no ranking ${T}, como explicado na Política de privacidade.</span></label></div>
+    <p class="erro" id="acErro" role="alert" style="margin:0;font-size:13px"></p>
+    <button class="btn btn-bola btn-vamos" type="button" id="acSim">Concordo: VAMOS!!!!</button>
+    <button class="btn btn-linha" type="button" id="acNao">Agora não</button></div>`;
+  const fechar = () => d.remove();
+  d.addEventListener('click', (e) => { if (e.target === d) fechar(); });
+  d.querySelectorAll('[name=acMenor]').forEach((r) => r.addEventListener('change', () => { d.querySelector('#acResp').style.display = d.querySelector('[name=acMenor]:checked').value === 'sim' ? 'flex' : 'none'; }));
+  d.querySelector('#acNao').onclick = fechar;
+  d.querySelector('#acSim').onclick = async () => {
+    const menor = d.querySelector('[name=acMenor]:checked').value === 'sim', nome = d.querySelector('#acNome').value.trim(), erro = (t) => { d.querySelector('#acErro').textContent = t; };
+    if (!d.querySelector('#acOk').checked) return erro('Marque que leu e concorda pra continuar.');
+    if (menor && nome.split(/\s+/).length < 2) return erro('Coloque o nome e sobrenome do responsável.');
+    if (menor && !d.querySelector('#acAutorizo').checked) return erro('O responsável precisa marcar a autorização.');
+    if (teste) { fechar(); return toast('Aceite OK (teste: nada foi salvo)' + (menor ? ' · responsável: ' + nome : '')); }
+    const b = d.querySelector('#acSim'); b.disabled = true; erro('');
+    const r = await sb.rpc('aceitar_termos', { p_ano: T, p_versao: versaoTermos(), p_menor: menor, p_responsavel: menor ? nome : null });
+    if (r.error) { b.disabled = false; return erro('Não deu pra registrar o aceite agora. Tente de novo.'); }
+    S.aceites = (S.aceites || []).filter((a) => !(a.ano === T && a.jogador === S.eu.id)).concat([{ ano: T, jogador: S.eu.id, versao: versaoTermos(), menor, responsavel_nome: menor ? nome : null, aceito_em: new Date().toISOString() }]);
+    fechar(); depois();
+  };
+  document.body.appendChild(d); d.querySelector('#acOk').focus();
+}
 function responderTemporada(vai) {
   const T = anoRanking() + 1; S.tempConfirma = false;
+  // o banco já tem o registro de aceite (S.aceites não é null) e eu ainda não aceitei: pede antes do SIM
+  if (vai && S.aceites && S.eu && !aceiteDe(S.eu.id, T)) { document.querySelectorAll('.niver').forEach((x) => x.remove()); return pedirAceite(T, () => responderTemporada(true)); }
   if (vai) { tocarVamos(); fogos(''); }
   comTrava('', async () => { const r = await sb.rpc('responder_temporada', { p_ano: T, p_vai: vai }); if (r.error) throw r.error; },
     vai ? 'VAMOS!!!! Você está no ranking ' + T + '.' : 'Pronto: você fica em standby e não entra no ranking ' + T + '.');
@@ -277,7 +315,9 @@ function blocoTemporada(eu, geral) {
       <div class="lado"><span class="vs-ano" aria-hidden="true">${T}</span><b>Ranking ${T}</b><small style="font-size:11px;color:rgba(255,255,255,.7)">${r && r.vai ? 'confirmado ✓' : 'temporada nova'}</small></div>
     </div>`;
   let corpo;
-  if (r && r.vai) corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px;color:var(--verde)">✓ Você está no ranking ${T}!</b><div class="dica">Aguardando rodar o ranking ${T}. Os confrontos de janeiro aparecem aqui.</div>
+  if (r && r.vai && S.aceites && !aceiteDe(eu.id, T)) corpo = `<div class="resultado" style="flex-direction:column;align-items:stretch;gap:8px"><div><b class="cond" style="font-size:18px">Falta só um passo pro ranking ${T}</b><div class="dica">Leia e aceite a Política de privacidade e os Termos de uso do ranking ${T}.</div></div>
+      <button class="btn btn-bola" data-acao="tempTermo">Ler e aceitar</button></div>`;
+  else if (r && r.vai) corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px;color:var(--verde)">✓ Você está no ranking ${T}!</b><div class="dica">Aguardando rodar o ranking ${T}. Os confrontos de janeiro aparecem aqui.</div>
       <div class="dica" style="margin-top:4px">Não vai mais poder? <button type="button" class="link-btn" data-acao="tempNao">Avisar que não vou</button></div></div></div>`;
   else if (S.tempConfirma) corpo = `<div class="resultado" style="flex-direction:column;align-items:stretch;gap:8px"><b class="cond" style="font-size:18px;color:var(--verm)">Não vai continuar no ranking ${T}?</b>
       <span class="dica">Você fica em standby e sai do ranking quando a temporada ${T} começar. Se mudar de ideia antes disso, é só voltar aqui.</span>
@@ -1801,7 +1841,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em 10/12).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em 10/12).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
@@ -2408,11 +2448,12 @@ function adminRespostasTemporada() {
   const T = anoRanking() + 1, lista = listaGeral().filter((j) => !j.pendente);
   const vao = [], nao = [], falta = [];
   lista.forEach((j) => { const r = respTemp(j.id); (r ? (r.vai ? vao : nao) : falta).push(j); });
-  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)} <small class="dica">${esc(j.grupo || '')}</small></span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
+  const termo = (j) => { if (!S.aceites) return ''; const a = aceiteDe(j.id, T), r = respTemp(j.id); return a ? `<small style="color:var(--verde);font-weight:700"> · termo ✓${a.menor ? ' · menor, resp.: ' + esc(a.responsavel_nome || '') : ''}</small>` : r && r.vai ? '<small style="color:var(--verm);font-weight:700"> · sem termo</small>' : ''; };
+  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)} <small class="dica">${esc(j.grupo || '')}</small>${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
   const bt = (j, v, t, cor) => `<button type="button" class="fin-q${cor ? ' ' + cor : ''}" data-acao="tempMarca" data-id="${j.id}" data-v="${v}">${t}</button>`;
   const bloco = (tit, cor, xs, botoes) => `<div><b style="font-size:13px;color:${cor}">${tit} (${xs.length})</b>${xs.length ? `<ul style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${xs.map((j) => item(j, botoes(j))).join('')}</ul>` : '<div class="dica">ninguém</div>'}</div>`;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Ranking ${T} · quem continua</b>
-    <span class="dica">Só a coordenação vê esta lista. Ao iniciar a temporada ${T}, só sai quem disse que não vai (pode pedir pra voltar depois); quem não respondeu continua no ranking. Use o WhatsApp pra cobrar a resposta. Os novos que você aprovar agora já entram como confirmados.</span>
+    <span class="dica">Só a coordenação vê esta lista. Ao iniciar a temporada ${T}, só sai quem disse que não vai (pode pedir pra voltar depois); quem não respondeu continua no ranking. Use o WhatsApp pra cobrar a resposta. Os novos que você aprovar agora já entram como confirmados. "Sem termo": confirmado sem ter aceitado a política e os termos (o app pede quando ele abrir).</span>
     ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'))}
     ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! Você vai continuar no ranking ' + T + '? Responde lá no app do ranking: é só tocar em SIM, VAMOS!!!!'); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); })}
     ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'))}
@@ -2652,7 +2693,9 @@ const ACOES = {
   reabrir: (el) => comTrava('Reabrindo…', async () => { S.admin.reabrir = null; await reabrirMes(el.dataset.v); }, 'Mês reaberto: corrija o placar e encerre de novo.'),
   finNaoVou: () => { S.finConfirma = true; render(); },
   tempNao: () => { S.tempConfirma = true; render(); },
+  tempTermo: () => { const T = anoRanking() + 1; pedirAceite(T, () => { toast('Aceite registrado. Você está no ranking ' + T + '!'); render(); }); },
   testarVamos: () => { tocarVamos(); fogos(''); toast('VAMOS!!!! (teste: nada foi salvo)'); },
+  testarAceite: () => pedirAceite(anoRanking() + 1, () => {}, true),
   torEditar: (el) => { S.torEditar = el.dataset.v === '1'; render(); },
   torAba: (el) => { S.torAba = el.dataset.v; render(); },
   torSel: (el) => { TORNEIO = el.dataset.v; S.admin.torVer = false; S.admin.torNovo = false; render(); },
