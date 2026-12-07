@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261203200130';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261203200130';
-import { REGULAMENTO } from './regulamento.js?v=20261203200130';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261203200130';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261203200130';
+import * as M from './motor.js?v=20261207141244';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261207141244';
+import { REGULAMENTO } from './regulamento.js?v=20261207141244';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261207141244';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261207141244';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -252,14 +252,14 @@ function tagFinals(id, naVaga) {
   if (!naVaga) return '';
   return r && r.vai ? ' <span class="tag tag-fin ok" title="Confirmou que vai jogar o Finals">FINALS ✓</span>' : ' <span class="tag tag-fin falta" title="Ainda não respondeu se vai jogar o Finals">FINALS ?</span>';
 }
-// Ranking do ano que vem: quando o Finals acaba (ou a partir de 10/12), cada um diz se continua ("SIM, VAMOS!!!!").
+// Ranking do ano que vem: quando o Finals acaba (ou a partir de 10/12, nunca antes do dia seguinte à final), cada um diz se continua ("SIM, VAMOS!!!!").
 // Quem não vai fica em standby; ao iniciar a temporada só entram os que confirmaram (e os novos aprovados).
 function perguntaTemporada() {
   if (!S.tresp || S.mesAtual) return false;
   const a = anoRanking(), T = a + 1;
   if (Number(S.config.temporada) >= T || S.meses.some((m) => m.id >= T + '-01')) return false;
   const acabou = ['A', 'B', 'C'].every((g) => (S.finals.find((f) => f.ano === a && f.grupo === g) || {}).fase === 'encerrado');
-  return acabou || new Date() >= new Date(a, 11, 10);
+  return acabou || new Date() >= new Date(Math.max(new Date(a, 11, 10), fimFinals(a)));
 }
 const respTemp = (id, T = anoRanking() + 1) => (S.tresp || []).find((r) => r.ano === T && r.jogador === id);
 function tocarVamos() { try { const a = new Audio('vamos.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) { /* sem som */ } }
@@ -1203,7 +1203,8 @@ const PROGRAMACAO = [
   ['2026-10-31', '2026-10-31', '31/10', 'Encerramento do ranking 2026'],
   ['2026-11-01', '2026-11-30', '01/11 a 30/11', 'Fase classificatória do Finals (simples)'],
   ['2026-12-01', '2026-12-04', '01/12 a 04/12', 'Semifinais do Finals — podem ser jogadas antes!'],
-  ['2026-12-05', '2026-12-05', '05/12', 'Final do Finals + Festa de encerramento']
+  ['2026-12-05', '2026-12-05', '05/12', 'Festa de encerramento'],
+  ['2026-12-13', '2026-12-13', '13/12', 'Final do Finals (domingo de manhã)']
 ];
 // programação de cada ano: guardada pela coordenação em config (programacao_AAAA); 2026 usa a lista acima
 const anoProg = () => Math.max(Number(S.config.temporada) || 0, anoRanking());
@@ -1368,7 +1369,13 @@ const fzProj = (rotA, a, rotB, b) => `<div class="card fz-proj"><span><small>${r
 const nomeCurto = (j) => { if (!j) return ''; const n = j.nome.trim().split(/\s+/)[0]; return n.length > 11 ? n.slice(0, 10) + '…' : n; };
 // chaves[c] = linhas da chave: { j, txt, pts, ok }; sf[k] = [a, b, jogo, rotA, rotB, projeção]; fin = [f1, f2, final]
 // dia da final do Finals de cada ano (aparece em amarelo em cima do troféu)
-const DATA_FINAL = { 2026: '5/12', 2027: '4/12' };
+const DATA_FINAL = { 2026: '13/12', 2027: '4/12' };
+// dia da semana e horário da final de cada grupo (2026: adiada pro domingo 13/12 de manhã)
+const DIA_FINAL = { 2026: 'DOMINGO' };
+const HORA_FINAL = { 2026: { C: '7H30', B: '9H00', A: '10H30' } };
+// dia seguinte à final: até ali o Finals está "rolando" (padrão: 06/12)
+function fimFinals(ano) { const d = DATA_FINAL[ano]; if (!d) return new Date(ano, 11, 6); const [dd, mm] = d.split('/').map(Number); return new Date(ano, mm - 1, dd + 1); }
+const ddmmData = (d) => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 function chaveSVG({ chaves, sf, fin, campeao, titulo, ano }) {
   const W = 660, OURO = '#E8B923', VERDE = '#4ADE80';
   const box = (x, y, w, rot, j, ven, proj) => {
@@ -1415,10 +1422,10 @@ function chaveSVG({ chaves, sf, fin, campeao, titulo, ano }) {
 }
 
 // lista de torneios: cada um abre a sua tela
-// Finals acontecendo: da montagem até o fim (some quando os 3 grupos encerram ou em 06/12)
+// Finals acontecendo: da montagem até o fim (some quando os 3 grupos encerram ou no dia seguinte à final)
 function finalsAgora() {
   const ano = anoFinals(), fz = S.finals.filter((f) => f.ano === ano);
-  return fz.length > 0 && !S.mesAtual && new Date() < new Date(ano, 11, 6) && !(fz.length === 3 && fz.every((f) => f.fase === 'encerrado'));
+  return fz.length > 0 && !S.mesAtual && new Date() < fimFinals(ano) && !(fz.length === 3 && fz.every((f) => f.fase === 'encerrado'));
 }
 // ---------- torneios (a coordenação cria quantos quiser; cada um fica em config.torneio_<id>) ----------
 // Jogos dos torneios ficam em torneio_jogos: não somam nada no ranking, que segue normal enquanto tem torneio.
@@ -1722,12 +1729,27 @@ function finalsNosJogos() {
   const a = anoRanking(), ult = S.meses.map((m) => m.id).sort().pop() || '';
   return !S.mesAtual && !S.verMeses && /-10$/.test(ult) && Number(ult.slice(0, 4)) === a && S.finals.some((f) => f.ano === a);
 }
+// cartão grande da final: os dois finalistas frente a frente, com dia e horário
+function heroFinal(ano, grupo, g) {
+  const a = porId(g.jogador_a), b = porId(g.jogador_b), hora = (HORA_FINAL[ano] || {})[grupo], data = DATA_FINAL[ano];
+  const lado = (j) => `<div class="fh-lado">${avatar(j, 84)}<b class="cond">${esc(j ? j.nome.trim().split(/\s+/)[0] : 'a definir')}</b><small>${esc(j ? j.nome.trim().split(/\s+/).slice(1).join(' ') : '')}</small></div>`;
+  const quando = [DIA_FINAL[ano], data, hora].filter(Boolean).join(' · ');
+  return `<section class="fin-hero" aria-label="A grande final do grupo ${esc(grupo)}">
+    <div class="fh-top">${TROFEU(26)}<b class="cond">A GRANDE FINAL</b><span class="chip">GRUPO ${esc(grupo)}</span></div>
+    <div class="fh-duelo">${lado(a)}<span class="fh-vs cond" aria-label="contra">VS</span>${lado(b)}</div>
+    ${quando ? `<div class="fh-quando cond">${esc(quando)}</div>` : ''}
+  </section>`;
+}
 function telaFinals(viaJogos) {
-  const ano = anoFinals(), aba = S.abaFin || (S.eu.grupo || 'A'), vista = S.vistaFin || 'chave';
+  const ano = anoFinals(), aba = S.abaFin || (S.eu.grupo || 'A');
   const { fz, vg, js, t, semis, final } = dadosFinals(ano, aba);
+  // finalistas definidos: a tela principal vira só a final; o que já passou fica em JOGOS ANTERIORES
+  const naFinal = !!(fz && final && (fz.fase === 'final' || fz.fase === 'encerrado'));
+  const vistas = naFinal ? [['chave', 'A FINAL'], ['antes', 'JOGOS ANTERIORES'], ['class', 'CLASSIFICAÇÃO']] : [['chave', 'CHAVEAMENTO'], ['class', 'CLASSIFICAÇÃO']];
+  const vista = vistas.some(([v]) => v === S.vistaFin) ? S.vistaFin : 'chave';
   const abas = `<div style="background:#2A1650;padding:0 16px 14px;display:flex;flex-direction:column;gap:8px"><div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr">
     ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}</div>
-    <div class="abas" role="tablist" style="grid-template-columns:1fr 1fr">${[['chave', 'CHAVEAMENTO'], ['class', 'CLASSIFICAÇÃO']].map(([v, r]) => `<button class="aba" role="tab" aria-selected="${vista === v}" data-acao="vistaFin" data-v="${v}">${r}</button>`).join('')}</div></div>`;
+    <div class="abas" role="tablist" style="grid-template-columns:${vistas.map(() => '1fr').join(' ')}">${vistas.map(([v, r]) => `<button class="aba" role="tab" aria-selected="${vista === v}" data-acao="vistaFin" data-v="${v}"${vistas.length > 2 ? ' style="font-size:13px"' : ''}>${r}</button>`).join('')}</div></div>`;
   const tit = (x) => `<h2 class="cond" style="font-size:20px;margin-top:6px">${x}</h2>`;
   const painelAdm = S.eu.admin && ano === anoRanking() ? `<div class="conteudo" style="padding-bottom:0">${!fz && S.mesAtual && /-(11|12)$/.test(S.mesAtual.id) ? painelMes(true) : ''}${!fz && S.mesAtual && !/-(11|12)$/.test(S.mesAtual.id) ? `<p class="erro" style="font-size:13px;margin:0"><b>${nomeMes(S.mesAtual.id)} ainda está aberto.</b> Dá pra sortear assim mesmo, mas os placares desse mês não entram na classificação. O ideal é encerrar antes:</p>${painelMes(true)}` : ''}<section class="card" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--roxo)"><b class="cond" style="font-size:18px">Coordenação · Finals ${ano}</b>${!fz ? '<span class="dica">Pode sortear mesmo com gente sem responder a confirmação: quem não respondeu conta como "vai".</span>' : ''}${adminFinalsGrupo(aba).replace(/<a href="#\/finals"[^>]*>Ver jogos e placares<\/a>/, '')}<span class="dica" style="font-size:11px">Só a coordenação vê este quadro. O resto fica em Admin.</span></section></div>` : '';
   const cab = voltar('Finals ' + ano, 'Grupo ' + aba + ' · ' + (fz ? FASES[fz.fase] : 'aguardando o sorteio'), '#/torneios') + abas
@@ -1776,6 +1798,19 @@ ${S.eu && S.eu.admin ? `<div class="card" style="font-size:13px;line-height:1.5"
   const faltam = js.filter((g) => g.fase === 'grupos' && !g.sets).length;
   const semisAgora = tit('Semifinais') + fzProj('1º CHAVE 1', null, '2º CHAVE 2', null) + fzProj('1º CHAVE 2', null, '2º CHAVE 1', null)
     + `<span class="dica">${faltam ? `Faltam <b>${faltam}</b> placar(es) nas chaves. ` : ''}Quando todos os jogos das chaves tiverem placar, as semifinais aparecem aqui sozinhas: 1º de uma chave contra o 2º da outra. A final também sai sozinha depois das semis. A pontuação dos jogos é a mesma do ranking.</span>`;
+  if (naFinal) {
+    // aba JOGOS ANTERIORES: semifinais, pontuação e jogos das chaves
+    if (vista === 'antes') return cab + `<div class="conteudo">
+      ${tit('Semifinais')}${semis.map((g, k) => `<small class="dica">Semifinal ${k + 1}</small>` + linhaFinals(g, fz)).join('')}
+      ${cols}${grupos}
+    </div>`;
+    return cab + `<div class="conteudo">
+      ${campeao || heroFinal(ano, aba, final)}
+      ${chaveT}
+      ${tit('O jogo da final')}${linhaFinals(final, fz)}
+      <button type="button" class="btn btn-linha" data-acao="vistaFin" data-v="antes">Ver os jogos anteriores</button>
+    </div>`;
+  }
   return cab + `<div class="conteudo">
     ${campeao}
     ${fz.fase === 'grupos' ? cols + chaveT + grupos + semisAgora : chaveT + mata + cols + grupos}
@@ -1844,7 +1879,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em 10/12).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em ${ddmmData(new Date(Math.max(new Date(anoRanking(), 11, 10), fimFinals(anoRanking()))))}).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
@@ -2382,9 +2417,9 @@ function cardTemporada() {
   const lista = todosT.filter((j) => !naoT.has(j.id)), n = lista.length, conf = S.admin.temporada, saemT = todosT.length - n;
   const semResp = S.tresp ? lista.filter((j) => !respTemp(j.id, T)).length : 0;
   const falta = ['A', 'B', 'C'].filter((g) => (S.finals.find((fz) => fz.ano === T - 1 && fz.grupo === g) || {}).fase !== 'encerrado');
-  // só libera depois da final do Finals (5/12)
-  if (new Date() >= new Date(T - 1, 11, 6) && !progDoAno(T).length) return `<section class="card" style="display:flex;flex-direction:column;gap:6px"><b class="cond" style="font-size:18px">Temporada ${T}</b><span class="dica">Pra liberar o botão de iniciar a temporada ${T}, cadastre a <b>Programação ${T}</b> aqui embaixo (dá pra copiar a de ${T - 1} e ajustar as datas). Lembre também das subidas e descidas de grupo (regra 5.3) em Jogadores.</span></section>`;
-  if (new Date() < new Date(T - 1, 11, 6)) return `<section class="card" style="display:flex;flex-direction:column;gap:6px"><b class="cond" style="font-size:18px">Temporada ${T}</b><span class="dica">O botão de iniciar a temporada ${T} libera depois da final do Finals, a partir de 06/12/${T - 1}.</span></section>`;
+  // só libera depois da final do Finals (DATA_FINAL)
+  if (new Date() >= fimFinals(T - 1) && !progDoAno(T).length) return `<section class="card" style="display:flex;flex-direction:column;gap:6px"><b class="cond" style="font-size:18px">Temporada ${T}</b><span class="dica">Pra liberar o botão de iniciar a temporada ${T}, cadastre a <b>Programação ${T}</b> aqui embaixo (dá pra copiar a de ${T - 1} e ajustar as datas). Lembre também das subidas e descidas de grupo (regra 5.3) em Jogadores.</span></section>`;
+  if (new Date() < fimFinals(T - 1)) return `<section class="card" style="display:flex;flex-direction:column;gap:6px"><b class="cond" style="font-size:18px">Temporada ${T}</b><span class="dica">O botão de iniciar a temporada ${T} libera depois da final do Finals, a partir de ${ddmmData(fimFinals(T - 1))}/${T - 1}.</span></section>`;
   return `<section class="card" style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--roxo)"><b class="cond" style="font-size:20px">Temporada ${T}</b>
     ${conf ? `<span class="dica">Zera vitórias, derrotas, sets e games de todo mundo e mantém as colocações. Pontos de partida pela posição (${n} tenistas):</span>
       ${saemT ? `<span class="erro" style="font-size:13px">${saemT} ${saemT === 1 ? 'jogador disse que não vai e sai' : 'jogadores disseram que não vão e saem'} do ranking.</span>` : ''}
@@ -3222,10 +3257,10 @@ function fogos(texto) {
 }
 
 // ---------- fim de ano: campeões, Natal, Ano Novo e contagem pro próximo ranking ----------
-// campeões aparecem depois de 06/12, com o Finals encerrado nos 3 grupos, até começar o 1º mês da temporada nova
+// campeões aparecem depois do dia da final, com o Finals encerrado nos 3 grupos, até começar o 1º mês da temporada nova
 function campeoes() {
   const ano = anoFinals(), fzs = ['A', 'B', 'C'].map((g) => S.finals.find((f) => f.ano === ano && f.grupo === g));
-  if (fzs.some((f) => !f || f.fase !== 'encerrado') || new Date() < new Date(ano, 11, 6) || S.meses.some((m) => m.id > ano + '-12')) return null;
+  if (fzs.some((f) => !f || f.fase !== 'encerrado') || new Date() < fimFinals(ano) || S.meses.some((m) => m.id > ano + '-12')) return null;
   const grupos = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); return { g, j: final && final.sets ? porId(vencedor(final)) : null }; }).filter((x) => x.j);
   return { ano, grupos, geral: listaGeral()[0] || null };
 }
