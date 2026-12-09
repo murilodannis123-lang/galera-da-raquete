@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<script src="redireciona.js?v=20261207142009"></script>
+<script src="redireciona.js?v=20261209061935"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ekiihkdxbrwrvtnsbens.supabase.co https://rankingonline.com.br; font-src 'self'; connect-src 'self' https://ekiihkdxbrwrvtnsbens.supabase.co wss://ekiihkdxbrwrvtnsbens.supabase.co; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -105,6 +105,16 @@ body.natal .logo-btn::after{content:"";position:absolute;width:72px;height:60px;
 .fh-lado small{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.7);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh-vs{font-size:34px;font-weight:800;font-style:italic;color:#D8F145;text-shadow:0 4px 0 rgba(0,0,0,.3)}
 .fh-quando{position:relative;background:#D8F145;color:#141018;font-size:17px;font-weight:800;letter-spacing:1px;padding:5px 16px;border-radius:999px}
+/* aba CAMPEÕES do Finals */
+.camp-ano{background:#fff;border:1px solid #E6E1EF;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.camp-atual{background:radial-gradient(120% 90% at 50% 0%,#5B3A9E 0%,#2A1650 60%,#141018 100%);border:0;color:#fff;box-shadow:0 14px 30px rgba(42,22,80,.3)}
+.camp-tit{font-size:22px;letter-spacing:2px;color:var(--roxo)}.camp-atual .camp-tit{color:#E8B923}
+.camp-sub{font-size:12px;font-weight:700;color:#D8F145;margin-top:-6px}
+.camp-linha{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(127,110,160,.2)}
+.camp-g{flex:none;width:64px;font-size:13px;font-weight:800;letter-spacing:1px;color:var(--tinta2)}.camp-atual .camp-g{color:rgba(255,255,255,.7)}
+.camp-tr{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(232,185,35,.15);flex:none}
+.camp-nm{display:flex;flex-direction:column;min-width:0}.camp-nm b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camp-nm small{font-size:11px;color:var(--tinta2)}.camp-atual .camp-nm small{color:rgba(255,255,255,.7)}
 @keyframes fhBrilho{0%,100%{opacity:.6;transform:translateX(-8%)}50%{opacity:1;transform:translateX(8%)}}
 @media (prefers-reduced-motion:reduce){.fin-hero::before{animation:none}}
 .card.tor{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;padding:18px 16px;background:var(--noite);border:0;color:#fff;text-decoration:none;min-height:96px}
@@ -453,6 +463,6 @@ small.brilho{font-weight:700;background:linear-gradient(100deg,rgba(255,255,255,
 <body>
 <main id="app" class="app" aria-live="polite"><div class="splash"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago" width="120" height="120"><span>Carregando…</span></div></main>
 <script src="vendor/supabase-2.45.4/supabase.js" defer></script>
-<script type="module" src="app.js?v=20261207142009"></script>
+<script type="module" src="app.js?v=20261209061935"></script>
 </body>
 </html>

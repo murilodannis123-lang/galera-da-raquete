@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261207142009';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261207142009';
-import { REGULAMENTO } from './regulamento.js?v=20261207142009';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261207142009';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261207142009';
+import * as M from './motor.js?v=20261209061935';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261209061935';
+import { REGULAMENTO } from './regulamento.js?v=20261209061935';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261209061935';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261209061935';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,13 +253,17 @@ function tagFinals(id, naVaga) {
   return r && r.vai ? ' <span class="tag tag-fin ok" title="Confirmou que vai jogar o Finals">FINALS ✓</span>' : ' <span class="tag tag-fin falta" title="Ainda não respondeu se vai jogar o Finals">FINALS ?</span>';
 }
 // Ranking do ano que vem: quando o Finals acaba (ou a partir de 10/12, nunca antes do dia seguinte à final), cada um diz se continua ("SIM, VAMOS!!!!").
+// Ano com data fixa (INICIO_PERGUNTA): a pergunta só abre nesse dia, mesmo com o Finals já encerrado.
+const INICIO_PERGUNTA = { 2026: new Date(2026, 11, 15) };   // terça 15/12/2026
+const diaPergunta = (a) => INICIO_PERGUNTA[a] || new Date(Math.max(new Date(a, 11, 10), fimFinals(a)));
 // Quem não vai fica em standby; ao iniciar a temporada só entram os que confirmaram (e os novos aprovados).
 function perguntaTemporada() {
   if (!S.tresp || S.mesAtual) return false;
   const a = anoRanking(), T = a + 1;
   if (Number(S.config.temporada) >= T || S.meses.some((m) => m.id >= T + '-01')) return false;
   const acabou = ['A', 'B', 'C'].every((g) => (S.finals.find((f) => f.ano === a && f.grupo === g) || {}).fase === 'encerrado');
-  return acabou || new Date() >= new Date(Math.max(new Date(a, 11, 10), fimFinals(a)));
+  if (INICIO_PERGUNTA[a]) return new Date() >= INICIO_PERGUNTA[a];
+  return acabou || new Date() >= diaPergunta(a);
 }
 const respTemp = (id, T = anoRanking() + 1) => (S.tresp || []).find((r) => r.ano === T && r.jogador === id);
 function tocarVamos() { try { const a = new Audio('vamos.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) { /* sem som */ } }
@@ -1740,15 +1744,40 @@ function heroFinal(ano, grupo, g) {
     ${quando ? `<div class="fh-quando cond">${esc(quando)}</div>` : ''}
   </section>`;
 }
+// campeões do Finals de anos anteriores (passados pela coordenação): { ano: { A: 'Nome', B: 'Nome', C: 'Nome' } }
+// o ano atual vem sozinho dos jogos do app
+const CAMPEOES_FINALS = {};
+const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr 1.25fr">
+    ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}<button class="aba" role="tab" aria-selected="${aba === 'campeoes'}" data-acao="abaFin" data-v="campeoes">🏆 CAMPEÕES</button></div>`;
+// aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
+function telaCampeoesFinals() {
+  const ano = anoFinals();
+  const linha = (g, camp, vice, txt) => `<div class="camp-linha"><span class="camp-g cond">${g}</span>${camp && camp.id ? avatar(camp, 40) : `<span class="camp-tr" aria-hidden="true">${TROFEU(22)}</span>`}
+    <span class="camp-nm"><b>${esc(camp ? camp.nome : txt || 'a definir')}</b>${vice ? `<small>vice: ${esc(vice.nome)}</small>` : ''}</span></div>`;
+  // ano atual: dos jogos do app (sem final jogada: mostra os finalistas)
+  const atual = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null;
+    if (v) return linha('GRUPO ' + g, porId(v), porId(v === final.jogador_a ? final.jogador_b : final.jogador_a));
+    if (final) return linha('GRUPO ' + g, null, null, `${nomeCurto(porId(final.jogador_a))} x ${nomeCurto(porId(final.jogador_b))}`);
+    return linha('GRUPO ' + g, null, null, 'a definir'); }).join('');
+  const jogada = ['A', 'B', 'C'].some((g) => { const { final } = dadosFinals(ano, g); return final && final.sets; });
+  const quando = DATA_FINAL[ano] ? `${DIA_FINAL[ano] ? DIA_FINAL[ano].toLowerCase() + ', ' : ''}${DATA_FINAL[ano]}` : '';
+  const anos = Object.keys(CAMPEOES_FINALS).map(Number).filter((a) => a !== ano).sort((a, b) => b - a);
+  const porNome = (n) => S.jogadores.find((j) => j.nome.trim().toLowerCase() === String(n).trim().toLowerCase()) || { nome: n };
+  const antigos = anos.map((a) => `<section class="camp-ano"><b class="cond camp-tit">FINALS ${a}</b>${['A', 'B', 'C'].filter((g) => CAMPEOES_FINALS[a][g]).map((g) => linha('GRUPO ' + g, porNome(CAMPEOES_FINALS[a][g]))).join('')}</section>`).join('');
+  return `<div class="conteudo">
+    <section class="camp-ano camp-atual"><b class="cond camp-tit">FINALS ${ano}</b>${!jogada && quando ? `<small class="camp-sub">Final ${esc(quando)}${HORA_FINAL[ano] ? ' de manhã' : ''}</small>` : ''}${atual}</section>
+    ${antigos || '<p class="dica" style="text-align:center">Os campeões dos anos anteriores aparecem aqui.</p>'}
+  </div>`;
+}
 function telaFinals(viaJogos) {
   const ano = anoFinals(), aba = S.abaFin || (S.eu.grupo || 'A');
+  if (aba === 'campeoes') return voltar('Finals ' + ano, 'Campeões', '#/torneios') + `<div style="background:#2A1650;padding:0 16px 14px">${abasGruposFin(aba)}</div>` + telaCampeoesFinals();
   const { fz, vg, js, t, semis, final } = dadosFinals(ano, aba);
   // finalistas definidos: a tela principal vira só a final; o que já passou fica em JOGOS ANTERIORES
   const naFinal = !!(fz && final && (fz.fase === 'final' || fz.fase === 'encerrado'));
   const vistas = naFinal ? [['chave', 'A FINAL'], ['antes', 'JOGOS ANTERIORES'], ['class', 'CLASSIFICAÇÃO']] : [['chave', 'CHAVEAMENTO'], ['class', 'CLASSIFICAÇÃO']];
   const vista = vistas.some(([v]) => v === S.vistaFin) ? S.vistaFin : 'chave';
-  const abas = `<div style="background:#2A1650;padding:0 16px 14px;display:flex;flex-direction:column;gap:8px"><div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr">
-    ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}</div>
+  const abas = `<div style="background:#2A1650;padding:0 16px 14px;display:flex;flex-direction:column;gap:8px">${abasGruposFin(aba)}
     <div class="abas" role="tablist" style="grid-template-columns:${vistas.map(() => '1fr').join(' ')}">${vistas.map(([v, r]) => `<button class="aba" role="tab" aria-selected="${vista === v}" data-acao="vistaFin" data-v="${v}"${vistas.length > 2 ? ' style="font-size:13px"' : ''}>${r}</button>`).join('')}</div></div>`;
   const tit = (x) => `<h2 class="cond" style="font-size:20px;margin-top:6px">${x}</h2>`;
   const painelAdm = S.eu.admin && ano === anoRanking() ? `<div class="conteudo" style="padding-bottom:0">${!fz && S.mesAtual && /-(11|12)$/.test(S.mesAtual.id) ? painelMes(true) : ''}${!fz && S.mesAtual && !/-(11|12)$/.test(S.mesAtual.id) ? `<p class="erro" style="font-size:13px;margin:0"><b>${nomeMes(S.mesAtual.id)} ainda está aberto.</b> Dá pra sortear assim mesmo, mas os placares desse mês não entram na classificação. O ideal é encerrar antes:</p>${painelMes(true)}` : ''}<section class="card" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--roxo)"><b class="cond" style="font-size:18px">Coordenação · Finals ${ano}</b>${!fz ? '<span class="dica">Pode sortear mesmo com gente sem responder a confirmação: quem não respondeu conta como "vai".</span>' : ''}${adminFinalsGrupo(aba).replace(/<a href="#\/finals"[^>]*>Ver jogos e placares<\/a>/, '')}<span class="dica" style="font-size:11px">Só a coordenação vê este quadro. O resto fica em Admin.</span></section></div>` : '';
@@ -1791,7 +1820,7 @@ function telaFinals(viaJogos) {
   const mata = (semis.length || final ? tit('Jogos do mata-mata') : '') + (semis.length ? semis.map((g, k) => `<small class="dica">Semifinal ${k + 1}</small>` + linhaFinals(g, fz)).join('')
       : '') + (final ? `<small class="dica">Final</small>` + linhaFinals(final, fz) : '');
   let campeao = '';
-  if (fz.fase === 'encerrado' && final && final.sets) { const c = porId(M.resultado(final.sets).aVenceu ? final.jogador_a : final.jogador_b); campeao = `<div class="card" style="background:var(--noite);color:#fff;border:0;text-align:center"><div style="display:flex;justify-content:center">${TROFEU(44)}</div><small style="color:var(--bola);font-weight:700;letter-spacing:2px">CAMPEÃO DO GRUPO ${aba}</small><div class="cond" style="font-size:28px;font-weight:800">${esc(c && c.nome)}</div><small style="color:rgba(255,255,255,.75)">Bônus no ranking: campeão 30 · vice 25 · semifinal 20</small></div>`; }
+  if (fz.fase === 'encerrado' && final && final.sets) { const c = porId(M.resultado(final.sets).aVenceu ? final.jogador_a : final.jogador_b); campeao = `<div class="card" style="background:var(--noite);color:#fff;border:0;text-align:center"><div style="display:flex;justify-content:center">${TROFEU(44)}</div><small style="color:var(--bola);font-weight:700;letter-spacing:2px">CAMPEÃO DO GRUPO ${aba}</small><div class="cond" style="font-size:28px;font-weight:800">${esc(c && c.nome)}</div></div>`; }
   const cols = tit('Pontuação do Finals') + fzCols(col(1), col(2)) + `<span class="dica">Número = pontos do Finals na chave · verde = vai pra semifinal. Jogo sem placar vale 0 pros dois.</span>
 ${S.eu && S.eu.admin ? `<div class="card" style="font-size:13px;line-height:1.5"><b>Pontuação separada.</b> Os pontos dos jogos do Finals valem só aqui, pra classificar nas chaves: não entram no Dynamics nem nos grupos A, B e C.</div>` : ''}`;
   const grupos = tit('Jogos da Chave 1') + jogosChave(1) + tit('Jogos da Chave 2') + jogosChave(2);
@@ -1879,7 +1908,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em ${ddmmData(new Date(Math.max(new Date(anoRanking(), 11, 10), fimFinals(anoRanking()))))}).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
