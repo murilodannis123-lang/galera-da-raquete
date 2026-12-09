@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261207142009';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261207142009';
-import { REGULAMENTO } from './regulamento.js?v=20261207142009';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261207142009';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261207142009';
+import * as M from './motor.js?v=20261209061808';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261209061808';
+import { REGULAMENTO } from './regulamento.js?v=20261209061808';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261209061808';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261209061808';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,13 +253,17 @@ function tagFinals(id, naVaga) {
   return r && r.vai ? ' <span class="tag tag-fin ok" title="Confirmou que vai jogar o Finals">FINALS ✓</span>' : ' <span class="tag tag-fin falta" title="Ainda não respondeu se vai jogar o Finals">FINALS ?</span>';
 }
 // Ranking do ano que vem: quando o Finals acaba (ou a partir de 10/12, nunca antes do dia seguinte à final), cada um diz se continua ("SIM, VAMOS!!!!").
+// Ano com data fixa (INICIO_PERGUNTA): a pergunta só abre nesse dia, mesmo com o Finals já encerrado.
+const INICIO_PERGUNTA = { 2026: new Date(2026, 11, 15) };   // terça 15/12/2026
+const diaPergunta = (a) => INICIO_PERGUNTA[a] || new Date(Math.max(new Date(a, 11, 10), fimFinals(a)));
 // Quem não vai fica em standby; ao iniciar a temporada só entram os que confirmaram (e os novos aprovados).
 function perguntaTemporada() {
   if (!S.tresp || S.mesAtual) return false;
   const a = anoRanking(), T = a + 1;
   if (Number(S.config.temporada) >= T || S.meses.some((m) => m.id >= T + '-01')) return false;
   const acabou = ['A', 'B', 'C'].every((g) => (S.finals.find((f) => f.ano === a && f.grupo === g) || {}).fase === 'encerrado');
-  return acabou || new Date() >= new Date(Math.max(new Date(a, 11, 10), fimFinals(a)));
+  if (INICIO_PERGUNTA[a]) return new Date() >= INICIO_PERGUNTA[a];
+  return acabou || new Date() >= diaPergunta(a);
 }
 const respTemp = (id, T = anoRanking() + 1) => (S.tresp || []).find((r) => r.ano === T && r.jogador === id);
 function tocarVamos() { try { const a = new Audio('vamos.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) { /* sem som */ } }
@@ -1879,7 +1883,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo quando o Finals acabar (ou em ${ddmmData(new Date(Math.max(new Date(anoRanking(), 11, 10), fimFinals(anoRanking()))))}).</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
