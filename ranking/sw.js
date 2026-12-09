@@ -1,9 +1,10 @@
 // Service worker: página sempre da rede (versão nova), com reserva no cache se a rede demorar ou cair.
 // Arquivos com ?v= (mudam de nome a cada versão), a biblioteca do Supabase e as imagens do app vêm do cache: abrem na hora.
-const C = 'galera-v4';
+// a versão de teste (/ranking-teste/) usa um cache separado: uma não apaga nem troca a página da outra
+const P = self.location.pathname.includes('/ranking-teste/') ? 'teste-' : 'galera-', C = P + 'v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== C && k.startsWith(P)) await caches.delete(k);
   await self.clients.claim();
 })()));
 const estatico = (u) => (u.origin === self.location.origin && (u.search.includes('v=') || /\/(icones|patrocinadores|fontes|vendor)\//.test(u.pathname)))
