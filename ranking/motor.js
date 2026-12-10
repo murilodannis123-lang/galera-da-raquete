@@ -4,9 +4,10 @@
 //   ex.: 6/0 6/0 → 35 e 5 · 6/2 6/2 → 31 e 9 · 5/7 7/5 6/10 → 23 e 17
 //   o tie-break conta como set, mas os pontos dele não entram nos games
 // 2.2: standby (número ímpar) = 25 · 2.4: jogo sem placar = 0 pros dois
-// WO: vencedor 25 pontos (decisão da coordenação em 01/11/2026, vale a partir de 2027; em 2026 valia 35) e 0 pra quem deu o WO
-export const WO_PONTOS = 25, WO_PONTOS_ANTIGO = 35, WO_25_DESDE = '2027-01';
-export const pontosWO = (mes) => (mes && mes < WO_25_DESDE ? WO_PONTOS_ANTIGO : WO_PONTOS);
+// WO: vencedor 27 pontos a partir de 2027 (coordenação: 25 em 01/11/2026, ajustado pra 27 em 10/12/2026, perto da média
+// de uma vitória jogada, ~30); em 2026 valia 35. Quem deu o WO fica com 0
+export const WO_PONTOS = 27, WO_PONTOS_ANTIGO = 35, WO_NOVO_DESDE = '2027-01';
+export const pontosWO = (mes) => (mes && mes < WO_NOVO_DESDE ? WO_PONTOS_ANTIGO : WO_PONTOS);
 // 7.1.4 desempate: pontos, vitórias, saldo de sets, saldo de games, average (games pró ÷ contra)
 // set normal: 6×0 a 6×4, 7×5 ou 7×6 · tie-break (só no 1×1): até 10, vencendo por 2 (10×8, 11×9, 12×10…)
 export const TB = 10;

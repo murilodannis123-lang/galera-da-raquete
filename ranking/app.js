@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261209061935';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261209061935';
-import { REGULAMENTO } from './regulamento.js?v=20261209061935';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261209061935';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261209061935';
+import * as M from './motor.js?v=20261210150410';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210150410';
+import { REGULAMENTO } from './regulamento.js?v=20261210150410';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210150410';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210150410';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +84,7 @@ function posicoes() {
   return { geral, grupo };
 }
 // liga/desliga o standby; se ligar no meio do mês com o jogo ainda sem placar, o jogo vira WO pro adversário
-// (ele ganha os pontos do WO: 25 a partir de 2027)
+// (ele ganha os pontos do WO: 27 a partir de 2027)
 async function mudarStandby(j, liga) {
   let wo = false;
   if (liga && S.mesAtual) {
@@ -1231,6 +1231,18 @@ function telaProgramacao() {
   }).join('') || `<li class="card"><span class="dica">A programação de ${ano} ainda vai ser divulgada pela coordenação.</span></li>`}</ol>`;
 }
 // Admin: editar a programação (rascunho em S.admin.prog até salvar)
+// Admin: ler e editar o regulamento (o que salvar aqui é o que todo mundo vê em Regulamento)
+function adminRegulamento() {
+  const r = regAtual(), ed = S.admin.reg;
+  if (!ed) return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:20px">Regulamento</b>
+    <span class="dica">${esc(r.sub || REG_SUB)}${r.em ? ' · editado em ' + new Date(r.em).toLocaleDateString('pt-BR') : ''}. O que você salvar aqui é o que todo mundo vê na tela Regulamento.</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a class="btn btn-linha" href="#/regulamento">Ler</a><button type="button" class="btn btn-roxo" data-acao="regEditar">Editar</button></div></section>`;
+  return `<section class="card" style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--roxo)"><b class="cond" style="font-size:20px">Editar regulamento</b>
+    <label class="rot">Versão e vigência (aparece embaixo do título)<input class="campo" name="regSub" value="${esc(ed.sub || '')}" maxlength="80"></label>
+    <label class="rot">Texto<textarea class="campo" name="regTexto" rows="18" style="height:auto;min-height:320px;padding:10px;font-size:13px;line-height:1.45;resize:vertical">${esc(ed.texto)}</textarea></label>
+    <span class="dica">Escreva <b>[NEW]</b> no começo de uma linha pra marcar uma novidade com a etiqueta NEW. Mudar o texto não muda as contas do app (pontos do WO, standby etc.): pra isso me avise.</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="regCancelar">Cancelar</button><button type="button" class="btn btn-roxo" data-acao="regSalvar">Salvar</button></div></section>`;
+}
 function adminProgramacao() {
   const base = anoProg(), padrao = new Date().getMonth() >= 9 ? base + 1 : base;
   if (!S.admin.prog) S.admin.prog = { ano: padrao, itens: progDoAno(padrao).map((x) => ({ ...x })) };
@@ -1846,8 +1858,12 @@ ${S.eu && S.eu.admin ? `<div class="card" style="font-size:13px;line-height:1.5"
   </div>`;
 }
 
+// regulamento: a coordenação edita no Admin (config.regulamento); sem edição, vale o texto do regulamento.js
+const REG_SUB = 'Versão 01-2025 · vigência 01/01/2026';
+const regAtual = () => { const c = (S.config || {}).regulamento; return c && c.texto ? c : { texto: REGULAMENTO, sub: REG_SUB }; };
 function telaRegulamento() {
-  return voltar('Regulamento', 'Versão 01-2025 · vigência 01/01/2026') + `<div class="conteudo"><div class="card" style="white-space:pre-line;font-size:14px;line-height:1.5">${esc(REGULAMENTO).replace(/\[NEW\]/g, '<span class="tag-new">NEW</span>')}</div></div>`;
+  const r = regAtual();
+  return voltar('Regulamento', r.sub || REG_SUB) + `<div class="conteudo"><div class="card" style="white-space:pre-line;font-size:14px;line-height:1.5">${esc(r.texto).replace(/\[NEW\]/g, '<span class="tag-new">NEW</span>')}</div>${r.em ? `<span class="dica" style="text-align:center">Atualizado em ${new Date(r.em).toLocaleDateString('pt-BR')}</span>` : ''}</div>`;
 }
 
 // encerrar o mês / abrir o próximo (Admin e tela de Jogos, só coordenação)
@@ -1898,6 +1914,7 @@ function telaAdmin() {
     ${cardReabrir()}
     ${cardTemporada()}
     ${adminProgramacao()}
+    ${adminRegulamento()}
     ${cardBackup()}
     ${pend.length ? `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Ainda sem placar</b>${pend.map((g) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">${esc((porId(g.jogador_a) || {}).nome)} x ${esc((porId(g.jogador_b) || {}).nome)}</span><a class="btn btn-linha" style="height:40px;font-size:12px" href="#/placar/${g.id}">Gravar placar</a></div>`).join('')}</section>` : ''}
     ${mes ? `<form class="card" data-form="addJogo" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Adicionar jogo ao mês</b><span class="dica">Pra quem entrou de última hora ou ficou fora da rodada.</span>
@@ -2887,6 +2904,16 @@ const ACOES = {
   progTirar: (el) => { S.admin.prog.itens.splice(Number(el.dataset.v), 1); render(); },
   progCopiar: () => { const pr = S.admin.prog, mais1 = (d) => (d ? String(Number(d.slice(0, 4)) + 1) + d.slice(4) : '');
     pr.itens = progDoAno(pr.ano - 1).map((x) => ({ ini: mais1(x.ini), fim: mais1(x.fim), titulo: String(x.titulo).replace(String(pr.ano - 1), String(pr.ano)) })); render(); toast('Copiado. Ajuste as datas e os nomes e toque em Salvar.'); },
+  regEditar: () => { const r = regAtual(); S.admin.reg = { texto: r.texto, sub: r.sub || REG_SUB }; render(); },
+  regCancelar: () => { S.admin.reg = null; render(); },
+  regSalvar: () => comTrava('Salvando…', async () => {
+    const texto = (document.querySelector('[name=regTexto]') || {}).value || '', sub = ((document.querySelector('[name=regSub]') || {}).value || '').trim();
+    if (texto.trim().length < 50) throw new Error('O texto do regulamento ficou muito curto. Confira antes de salvar.');
+    const valor = { texto: texto.replace(/\r\n/g, '\n').trim(), sub: sub || REG_SUB, em: new Date().toISOString(), por: S.eu.nome };
+    let r = await sb.from('config').delete().eq('chave', 'regulamento'); if (r.error) throw r.error;
+    r = await sb.from('config').insert({ chave: 'regulamento', valor }); if (r.error) throw r.error;
+    S.admin.reg = null;
+  }, 'Regulamento salvo.'),
   progSalvar: () => comTrava('', async () => {
     const pr = S.admin.prog;
     const itens = pr.itens.map((x) => ({ ini: x.ini, fim: x.fim && x.fim > x.ini ? x.fim : x.ini, titulo: String(x.titulo || '').trim() })).filter((x) => x.ini || x.titulo);
