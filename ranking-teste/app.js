@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261210150410';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210150410';
-import { REGULAMENTO } from './regulamento.js?v=20261210150410';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210150410';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210150410';
+import * as M from './motor.js?v=20261210151554';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210151554';
+import { REGULAMENTO } from './regulamento.js?v=20261210151554';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210151554';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210151554';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -824,8 +824,11 @@ function slides() {
   const festa = hojeISO() <= FESTA_DIA, reta = hojeISO() >= FESTA_ATE;
   const mix = festa ? [{ tipo: 'festa' }, { tipo: 'anuncie' }] : [{ tipo: 'anuncie' }];
   const cont = contagemRanking(); if (cont) mix.unshift({ tipo: 'contagem', ...cont });
-  let vez = 0;
-  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
+  // campeões do Finals: abrem o carrossel e voltam no lugar do Anuncie (um campeão de cada vez)
+  const camps = campeoesFinals().map((x) => ({ tipo: 'campeao', ...x }));
+  if (camps.length) mix.unshift(...camps);
+  let vez = 0, vc = 0;
+  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push(camps.length ? camps[vc++ % camps.length] : { tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
   const nv = patroNovo();
   if (nv) {   // semana do patrocinador novo: abre o carrossel e volta a cada 3 slides
     const resto = mix.filter((x) => !(x.tipo === 'p' && x.id === nv.id)), novo = { tipo: 'p', ...nv }, com = [];
@@ -900,7 +903,12 @@ function renderCarrossel(dir) {
   const sl = slides(); if (!sl.length) { el.innerHTML = ''; return; }
   const i = ((S.slide % sl.length) + sl.length) % sl.length, s = sl[i];
   const linkAnuncio = zap(S.config.anuncie || S.config.fale_conosco || '5519997781210', 'Olá! Quero anunciar no app da Galera da Raquete.');
-  const corpo = s.tipo === 'contagem'
+  const corpo = s.tipo === 'campeao'
+    ? `<a class="patro camp-slide" href="#/finals" data-acao="abaFin" data-v="campeoes" aria-label="${esc(s.j.nome)}, campeão do Finals ${s.ano}, grupo ${s.g}">
+        <span class="cs-brilho" aria-hidden="true"></span><span class="cs-foto">${avatar(s.j, 96)}</span>
+        <span class="cs-tx"><small>CAMPEÃO · FINALS ${s.ano}</small><b class="cond">${esc(s.j.nome.trim().split(/\s+/)[0])}</b><em class="cond">${esc(s.j.nome.trim().split(/\s+/).slice(1).join(' ').toUpperCase())}${s.j.nome.trim().includes(' ') ? ' · ' : ''}GRUPO ${s.g}</em></span>
+        <span class="cs-taca" aria-hidden="true">${TROFEU(46)}</span>${'<i class="cs-c" aria-hidden="true"></i>'.repeat(10)}</a>`
+    : s.tipo === 'contagem'
     ? (s.dias === 0 ? `<div class="patro contagem" role="img" aria-label="Amanhã começa o Ranking ${s.ano}"><span class="cont-t" style="text-align:center"><small>É AMANHÃ!</small><b class="cond" style="font-size:26px">Ranking ${s.ano} começa amanhã 🎾</b></span></div>`
       : `<div class="patro contagem" role="img" aria-label="Faltam ${s.dias} dias pro Ranking ${s.ano}"><span class="cont-n cond">${s.dias}</span><span class="cont-t"><small>${s.dias === 1 ? 'FALTA' : 'FALTAM'}</small><b class="cond">${s.dias === 1 ? 'dia' : 'dias'} pro Ranking ${s.ano}</b></span></div>`)
     : s.tipo === 'festa'
@@ -3313,12 +3321,25 @@ function fogos(texto) {
 }
 
 // ---------- fim de ano: campeões, Natal, Ano Novo e contagem pro próximo ranking ----------
-// campeões aparecem depois do dia da final, com o Finals encerrado nos 3 grupos, até começar o 1º mês da temporada nova
+// campeão de cada grupo do Finals, assim que a final do grupo tem placar (até começar o 1º mês da temporada nova)
+function campeoesFinals() {
+  const ano = anoFinals();
+  if (!S.finals.some((f) => f.ano === ano) || S.meses.some((m) => m.id > ano + '-12')) return [];
+  return ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null; return v ? { g, ano, j: porId(v) } : null; }).filter((x) => x && x.j);
+}
+// campeões do ano: aparecem quando as 3 finais têm placar, até começar o 1º mês da temporada nova
 function campeoes() {
-  const ano = anoFinals(), fzs = ['A', 'B', 'C'].map((g) => S.finals.find((f) => f.ano === ano && f.grupo === g));
-  if (fzs.some((f) => !f || f.fase !== 'encerrado') || new Date() < fimFinals(ano) || S.meses.some((m) => m.id > ano + '-12')) return null;
-  const grupos = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); return { g, j: final && final.sets ? porId(vencedor(final)) : null }; }).filter((x) => x.j);
+  const ano = anoFinals(), grupos = campeoesFinals();
+  if (grupos.length < 3) return null;
   return { ano, grupos, geral: listaGeral()[0] || null };
+}
+// fogos em sequência (3 rajadas), pra festa dos campeões
+// (a janela já solta a 1ª rajada; aqui vêm mais duas)
+function fogosCampeoes() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; setTimeout(() => fogos(''), 1700); setTimeout(() => fogos(''), 3400); }
+// janela dos campeões: as fotos grandes de cada campeão
+function fotosCampeoes(c) {
+  return `<div class="cj-fotos">${c.grupos.map((x) => `<div class="cj-f">${avatar(x.j, 76)}<small>GRUPO ${x.g}</small><b class="cond">${esc(x.j.nome.trim().split(/\s+/)[0])}</b></div>`).join('')}</div>
+    ${c.geral ? `<div class="camp-l"><span>Ranking ${c.ano} · Dynamics</span><b>${esc(c.geral.nome)}</b></div>` : ''}`;
 }
 function cardCampeoes(c) {
   const linha = (rot, j) => j ? `<div class="camp-l"><span>${rot}</span><b>${esc(j.nome)}</b></div>` : '';
@@ -3365,14 +3386,14 @@ function mensagensFimDeAno() {
   const c = campeoes();
   if (c && umaVez('campeoes-' + c.ano + '-' + S.eu.id)) {
     const meus = [c.geral && c.geral.id === S.eu.id ? 'do Ranking ' + c.ano + ' (Dynamics)' : null, ...c.grupos.filter((x) => x.j.id === S.eu.id).map((x) => 'do Finals ' + c.ano + ' · Grupo ' + x.g)].filter(Boolean);
-    quandoLivre(() => (meus.length
-      ? janela('Você é campeão', `<div class="niver-bolo" aria-hidden="true">🏆</div><small>CAMPEÃO ${c.ano}</small><b class="cond" style="font-size:26px">Parabéns, ${nome}!</b>
+    quandoLivre(() => { fogosCampeoes(); return meus.length
+      ? janela('Você é campeão', `<div class="cj-eu">${avatar(S.eu, 128)}<span class="cj-taca" aria-hidden="true">${TROFEU(40)}</span></div><small>CAMPEÃO ${c.ano}</small><b class="cond" style="font-size:26px">Parabéns, ${nome}!</b>
         <span style="font-size:15px;font-weight:700;color:var(--bola)">Campeão ${meus.join(' e ')}</span>
         <p>Parabéns pelo seu esforço e garra, valeu a pena! Bora para o próximo ano de novos desafios. 🎾</p>
         <button class="btn btn-bola" type="button">Valeu, galera!</button>`, 'fogos')
-      : janela('Campeões ' + c.ano, `<div class="niver-bolo" aria-hidden="true">🏆</div><small>CAMPEÕES ${c.ano}</small>
-        ${cardCampeoes(c).replace('class="campeoes"', 'class="campeoes campeoes-j"')}
-        <button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos')), 1100);
+      : janela('Campeões ' + c.ano, `<span class="cj-taca" aria-hidden="true" style="position:static">${TROFEU(44)}</span><small>CAMPEÕES DO FINALS ${c.ano}</small>
+        ${fotosCampeoes(c)}
+        <button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos'); }, 1100);
   }
 }
 // contagem regressiva pro ranking do ano que vem (primeiro slide do carrossel), de novembro até a 1ª data da programação nova
