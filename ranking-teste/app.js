@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261210143849';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210143849';
-import { REGULAMENTO } from './regulamento.js?v=20261210143849';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210143849';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210143849';
+import * as M from './motor.js?v=20261210150410';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210150410';
+import { REGULAMENTO } from './regulamento.js?v=20261210150410';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210150410';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210150410';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +84,7 @@ function posicoes() {
   return { geral, grupo };
 }
 // liga/desliga o standby; se ligar no meio do mês com o jogo ainda sem placar, o jogo vira WO pro adversário
-// (ele ganha os pontos do WO: 25 a partir de 2027)
+// (ele ganha os pontos do WO: 27 a partir de 2027)
 async function mudarStandby(j, liga) {
   let wo = false;
   if (liga && S.mesAtual) {
