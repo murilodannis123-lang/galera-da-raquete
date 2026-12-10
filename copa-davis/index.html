@@ -111,6 +111,37 @@ textarea{min-height:110px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1e1830;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:9;opacity:0;transition:.2s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 .hide{display:none}
+.campeao{text-align:center;background:radial-gradient(ellipse at 50% 0%,#fff6d6,#fff 70%);border:2px solid #e0b400}
+.camp-tit{font-weight:900;letter-spacing:.12em;color:#8a6417;font-size:13px}
+.camp-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.camp-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.camp-logo{width:130px;height:96px;background:#fff;border:3px solid #e0b400;border-radius:14px;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.camp-logo img{width:100%;height:100%;object-fit:contain}
+.camp-nome{font-weight:900;font-size:17px;text-transform:uppercase}.camp-nome.a{color:var(--roxo)}.camp-nome.b{color:var(--verde)}
+.camp-placar{margin-top:8px;font-size:15px}.camp-placar b{font-size:22px}
+.trofeu-svg{filter:drop-shadow(0 8px 16px rgba(120,80,0,.35));height:auto}
+.festa{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,rgba(60,44,10,.96),rgba(8,10,20,.97) 70%);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;animation:fIn .45s ease-out;color:#fff}
+.festa.sai{opacity:0;transition:opacity .4s}
+@keyframes fIn{from{opacity:0}to{opacity:1}}
+.f-box{position:relative;text-align:center;padding:20px}
+.f-tit{font-size:clamp(16px,5vw,26px);font-weight:900;letter-spacing:.14em;color:#f2d27a;animation:fSobe .6s ease-out .2s both}
+.f-row{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,28px);margin-top:18px}
+.f-logo{width:min(40vw,210px);height:min(30vw,155px);background:#fff;border:4px solid #e2bd5c;border-radius:18px;padding:8px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:fLogo .7s cubic-bezier(.2,.9,.3,1.3) .35s both}
+.f-logo img{width:100%;height:100%;object-fit:contain}
+.f-row.tres{gap:clamp(6px,2vw,22px)}
+.f-row.tres .f-logo{width:min(29vw,180px);height:min(22vw,135px);border-width:3px;padding:5px}
+.f-row.tres .f-trofeu .trofeu-svg{width:min(30vw,180px)}
+.f-trofeu{animation:fTrofeu 1s cubic-bezier(.2,.9,.3,1.25) .55s both}
+.f-trofeu .trofeu-svg{width:min(42vw,200px);filter:drop-shadow(0 0 28px rgba(255,214,110,.65)) drop-shadow(0 10px 20px rgba(0,0,0,.5))}
+.f-nome{margin-top:16px;font-size:clamp(28px,9vw,54px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;animation:fSobe .6s ease-out 1.1s both}
+.f-nome.a{color:#8fe0a9}.f-nome.b{color:#a9bdf5}
+.f-placar{margin-top:6px;font-size:18px;opacity:.9;animation:fSobe .6s ease-out 1.3s both}.f-placar b{font-size:26px;color:#f2d27a}
+.f-toque{margin-top:22px;font-size:12px;opacity:.55}
+@keyframes fSobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fLogo{from{opacity:0;transform:scale(.4) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes fTrofeu{0%{opacity:0;transform:translateY(-60px) scale(.3)}70%{opacity:1;transform:translateY(6px) scale(1.08)}100%{transform:none}}
+.cf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;opacity:.95;animation-name:cair;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes cair{0%{top:-20px;margin-left:0}50%{margin-left:22px}100%{top:105%;margin-left:-10px;transform:rotate(540deg)}}
 .addj{display:flex;gap:8px;margin:10px 0 0}.addj input{flex:1}
 .nv{display:inline-block;min-width:18px;text-align:center;font-size:11px;font-weight:900;border-radius:5px;padding:1px 4px;margin-right:5px;vertical-align:1px}
 .nvA{background:#e0b400;color:#1e1830}.nvB{background:#9aa3ad;color:#fff}
@@ -138,6 +169,7 @@ input.pt.a{border-color:#8fd3a8}input.pt.b{border-color:#9fb2e6}
 .chip-j.ouro{border-color:#c9a03a;box-shadow:0 0 0 1px #f3d77e inset}
 .chip-j.verde.ouro{background:linear-gradient(135deg,#1f8a4c 55%,#c9a03a)}
 .chip-j.extra{background:linear-gradient(135deg,#f6dd8a,#c9a03a);color:#3a2a00;border-color:#a8801f}
+.chip-j.terceiro{background:#fde7d6;color:#8a3b00;border-color:#f0a46a}
 .chip-j.off{background:#eceaf0;color:#a9a4b5;text-decoration:line-through;cursor:default;border-color:transparent;box-shadow:none}
 .chip-j:active:not(:disabled){transform:scale(.96)}
 .pill{display:inline-flex;align-items:center;gap:6px;background:#1e1830;color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;margin-bottom:5px}
@@ -245,7 +277,7 @@ var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},2600)}
 function jog(id){for(var i=0;i<S.jog.length;i++) if(S.jog[i].id===id) return S.jog[i]; return null}
-function nome(sl){if(!sl) return "—"; var j=jog(sl.id); return (j?j.name:"?")+(sl.x?" ⭐":"")}
+function nome(sl){if(!sl) return "—"; var j=jog(sl.id); return (j?j.name:"?")+(sl.f?" (3º jogo)":sl.x?" ⭐":"")}
 function time(t){return S.nomes[t]}
 function nivTag(id){var n=pode()&&NIV[id];return n?'<span class="nv nv'+n+'">'+n+'</span>':""}
 function nomeN(sl){if(!sl) return "—"; return nivTag(sl.id)+esc(nome(sl))}
@@ -257,11 +289,11 @@ function pode(){return !!net.papel}
 /* ---------- contagem ---------- */
 function cada(fn){S.conf.forEach(function(c,ci){c.m.forEach(function(m,mi){["A","B"].forEach(function(t){m[t].forEach(function(sl,pi){ if(sl) fn(sl,ci,mi,t,pi,m); });});});});}
 function stats(id,ig){
-  var r={S:0,D:0,X:0,jogou:0,venceu:0};
+  var r={S:0,D:0,X:0,F:0,jogou:0,venceu:0};
   cada(function(sl,ci,mi,t,pi,m){
     if(sl.id!==id) return;
     if(ig&&ig.ci===ci&&ig.mi===mi&&ig.t===t&&ig.pi===pi) return;
-    if(sl.x) r.X++; else r[m.t]++;
+    if(sl.f) r.F++; else if(sl.x) r.X++; else r[m.t]++;
     if(m.win){r.jogou++; if(m.win===t) r.venceu++;}
   });
   r.N=r.S+r.D; return r;
@@ -306,6 +338,62 @@ function horario(k){var p=(S.inicio||"07:00").split(":"),t=(+p[0])*60+(+p[1])+k*
 function emQuadra(){for(var k=0;k<NCONF*3;k++){if(!partida(k).win)return k}return -1}
 function restante(m){return m.ini?durMin()*60000-(Date.now()-m.ini):null}
 function fmt(ms){var neg=ms<0;ms=Math.abs(ms);var s=Math.floor(ms/1000);return (neg?"+":"")+Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function finalizado(){for(var k=0;k<NCONF*3;k++){if(!partida(k).win)return false}return true}
+function logoTime(t){var im=document.querySelectorAll(".logo-t img");return im[t==="A"?0:1]?im[t==="A"?0:1].src:""}
+function trofeuSVG(w){
+  return '<svg class="trofeu-svg" width="'+w+'" viewBox="0 0 200 244" role="img" aria-label="Troféu">'+
+  '<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#7a5510"/><stop offset=".38" stop-color="#ffeaa6"/><stop offset=".55" stop-color="#e6b94a"/><stop offset="1" stop-color="#6e4b0c"/></linearGradient>'+
+  '<linearGradient id="tb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b2a0a"/><stop offset="1" stop-color="#1c1404"/></linearGradient></defs>'+
+  '<path d="M50 38 C8 36 6 104 64 114" stroke="url(#tg)" stroke-width="12" fill="none" stroke-linecap="round"/>'+
+  '<path d="M150 38 C192 36 194 104 136 114" stroke="url(#tg)" stroke-width="12" fill="none" stroke-linecap="round"/>'+
+  '<path d="M40 22 H160 V58 C160 110 132 140 100 143 C68 140 40 110 40 58 Z" fill="url(#tg)"/>'+
+  '<rect x="32" y="12" width="136" height="16" rx="7" fill="url(#tg)"/>'+
+  '<path d="M100 52 l8.5 17.3 19.1 2.8-13.8 13.4 3.3 19-17.1-9-17.1 9 3.3-19-13.8-13.4 19.1-2.8z" fill="#fff6cf" opacity=".9"/>'+
+  '<ellipse cx="70" cy="60" rx="8" ry="26" fill="#fff" opacity=".28"/>'+
+  '<path d="M90 142 H110 L115 176 H85 Z" fill="url(#tg)"/>'+
+  '<rect x="76" y="172" width="48" height="11" rx="5" fill="url(#tg)"/>'+
+  '<path d="M60 186 H140 L150 214 H50 Z" fill="url(#tg)"/>'+
+  '<rect x="42" y="212" width="116" height="26" rx="5" fill="url(#tb)" stroke="#c99b33" stroke-width="2"/>'+
+  '<text x="100" y="230" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#f2d27a" letter-spacing="1.5">COPA DAVIS</text></svg>';
+}
+function vCampeao(grande){
+  if(!finalizado()) return "";
+  var p=pontos(), emp=p.A===p.B, v=p.A>p.B?"A":"B";
+  var logo=function(t){var u=logoTime(t);return '<div class="camp-logo">'+(u?'<img src="'+u+'" alt="">':'')+'</div>'};
+  var h='<div class="card campeao"><div class="camp-tit">'+(emp?"EMPATE NA COPA DAVIS":"CAMPEÃO DA COPA DAVIS")+'</div><div class="camp-row">';
+  if(emp) h+='<div class="camp-col">'+logo("A")+'<div class="camp-nome a">'+esc(time("A"))+'</div></div>'+trofeuSVG(130)+'<div class="camp-col">'+logo("B")+'<div class="camp-nome b">'+esc(time("B"))+'</div></div>';
+  else h+='<div class="camp-col">'+logo(v)+'<div class="camp-nome '+v.toLowerCase()+'">'+esc(time(v))+'</div></div>'+trofeuSVG(150);
+  h+='</div><div class="camp-placar">'+esc(time("A"))+' <b>'+p.A+' × '+p.B+'</b> '+esc(time("B"))+'</div>'+
+    '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn p s" data-a="verTrofeu">🏆 Ver comemoração</button></div></div>';
+  return h;
+}
+var trofeuMostrado=false;
+function fanfarra(){
+  if(!AC||AC.state!=="running") return;
+  var t=AC.currentTime+.05;
+  [[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.5],[783.99,.78],[1046.5,.94]].forEach(function(n,i){
+    var o=AC.createOscillator(), g=AC.createGain(); o.type="triangle"; o.frequency.value=n[0];
+    var d=i===5?.9:.22; g.gain.setValueAtTime(.0001,t+n[1]); g.gain.exponentialRampToValueAtTime(.35,t+n[1]+.02); g.gain.exponentialRampToValueAtTime(.001,t+n[1]+d);
+    o.connect(g); g.connect(AC.destination); o.start(t+n[1]); o.stop(t+n[1]+d+.05);
+  });
+}
+function mostrarTrofeu(){
+  var velho=$("festa"); if(velho) velho.remove();
+  var p=pontos(), emp=p.A===p.B, v=p.A>p.B?"A":"B";
+  var d=document.createElement("div"); d.id="festa"; d.className="festa";
+  var conf=""; var cores=["#f2d27a","#ffe9a3","#2e9e5b","#9fd9b4","#3557b7","#a9bdf5","#ffffff"];
+  for(var i=0;i<70;i++) conf+='<i class="cf" style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cores[i%cores.length]+';animation-delay:'+(Math.random()*2.5).toFixed(2)+'s;animation-duration:'+(2.6+Math.random()*2.4).toFixed(2)+'s;transform:rotate('+Math.floor(Math.random()*360)+'deg)"></i>';
+  var logo=function(t){var u=logoTime(t);return '<div class="f-logo">'+(u?'<img src="'+u+'" alt="">':'')+'</div>'};
+  var miolo=emp
+    ? '<div class="f-row tres">'+logo("A")+'<div class="f-trofeu">'+trofeuSVG(170)+'</div>'+logo("B")+'</div><div class="f-nome">EMPATE</div>'
+    : '<div class="f-row">'+logo(v)+'<div class="f-trofeu">'+trofeuSVG(200)+'</div></div><div class="f-nome '+v.toLowerCase()+'">'+esc(time(v))+'</div>';
+  d.innerHTML=conf+'<div class="f-box"><div class="f-tit">'+(emp?"FIM DA COPA DAVIS":"CAMPEÃO DA COPA DAVIS")+'</div>'+miolo+
+    '<div class="f-placar">'+esc(time("A"))+' <b>'+p.A+' × '+p.B+'</b> '+esc(time("B"))+'</div><div class="f-toque">toque para fechar</div></div>';
+  d.addEventListener("click",function(){d.classList.add("sai");setTimeout(function(){d.remove()},400)});
+  document.body.appendChild(d);
+  setTimeout(fanfarra,350); setTimeout(pedra,1150);
+  try{navigator.vibrate&&navigator.vibrate([120,80,120,80,300])}catch(e){}
+}
 function vQuadra(){
   var k=emQuadra(); if(k<0) return "";
   var m=partida(k), ci=Math.floor(k/3), r=restante(m), pronto=cheio(m,"A")&&cheio(m,"B");
@@ -364,6 +452,11 @@ function erroSlot(ci,mi,t,pi,sl){
   if(j.reserva) return j.name+" está na reserva";
   for(var k=0;k<m[t].length;k++) if(k!==pi&&m[t][k]&&m[t][k].id===sl.id) return j.name+" está duas vezes na mesma partida";
   var s=stats(sl.id,{ci:ci,mi:mi,t:t,pi:pi});
+  if(sl.f){
+    if(s.F>=1) return j.name+" já fez um 3º jogo";
+    if(temDisponivel(ci,mi,t,pi)) return "Ainda tem jogador ou coringa disponível para esta vaga";
+    return "";
+  }
   if(sl.x){
     if(!j.joker) return j.name+" não é coringa";
     if(s.X>=MAX_EXTRA) return j.name+" já usou as "+MAX_EXTRA+" entradas extras";
@@ -372,6 +465,11 @@ function erroSlot(ci,mi,t,pi,sl){
     if(S.estrito&&s[m.t]>=1) return j.name+" já tem partida de "+(m.t==="S"?"simples":"duplas");
   }
   return "";
+}
+
+function temDisponivel(ci,mi,t,pi){
+  return S.jog.some(function(p){ if(p.team!==t||p.reserva) return false;
+    return !erroSlot(ci,mi,t,pi,{id:p.id,x:false})||(p.joker&&!erroSlot(ci,mi,t,pi,{id:p.id,x:true})); });
 }
 
 /* ---------- escolha automática ---------- */
@@ -402,7 +500,7 @@ function autoTudo(){
 }
 
 /* ---------- ações ---------- */
-var LIVRE={tab:1,abrir:1,timeJog:1,login:1,entrar:1,sair:1,backup:1,mostrarBk:1};
+var LIVRE={verTrofeu:1,tab:1,abrir:1,timeJog:1,login:1,entrar:1,sair:1,backup:1,mostrarBk:1};
 function act(a,d){
   var m;
   if(!LIVRE[a]&&!pode()){toast("Entre com o PIN para alterar");return;}
@@ -410,6 +508,7 @@ function act(a,d){
   if(soAdm[a]&&!adm()){toast("Só o organizador faz isso");return;}
   switch(a){
     case "nivel": setNivel(d.id,d.n); return;
+    case "verTrofeu": audioOn(); mostrarTrofeu(); return;
     case "trocarPin": if(!adm()){toast("Só o organizador");return;} trocarPin(d.p); return;
     case "tab": if(d.v==="relatorio") verPins(); ui.tab=d.v; ui.login=false; window.scrollTo(0,0); render(); return;
     case "abrir": ui.aberto=(ui.aberto===+d.c?-1:+d.c); render(); return;
@@ -431,7 +530,11 @@ function act(a,d){
       for(var q=0;q<mp[tp].length;q++) if(!mp[tp][q]&&podeSlot(cip,mip,tp,q)){pp=q;break}
       if(pp<0) return;
       var sn={id:d.id,x:false,o:++S.ord};
-      if(erroSlot(cip,mip,tp,pp,sn)){ sn.x=true; var ex=erroSlot(cip,mip,tp,pp,sn); if(ex){toast(ex);return;} toast("⭐ "+jog(d.id).name+" entra como coringa (extra)"); }
+      if(erroSlot(cip,mip,tp,pp,sn)){
+        sn.x=true; var ex=erroSlot(cip,mip,tp,pp,sn);
+        if(ex){ sn.f=true; var ef=erroSlot(cip,mip,tp,pp,sn); if(ef){toast(ex);return;} toast(jog(d.id).name+" entra num 3º jogo (não sobrou ninguém)"); }
+        else toast("⭐ "+jog(d.id).name+" entra como coringa (extra)");
+      }
       mp[tp][pp]=sn; break;
     case "tirar":
       if(!podeSlot(+d.c,+d.m,d.t,+d.p)){toast("Não dá pra mudar agora");return;}
@@ -633,7 +736,7 @@ function vLogin(){
     '<div class="row"><input type="password" inputmode="numeric" id="pin" placeholder="PIN"><button class="btn p" data-a="entrar">Entrar</button></div></div>';
 }
 function vPlacar(){
-  var h=vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
+  var h=vCampeao()+vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
   S.conf.forEach(function(c,ci){
     var cp=confPts(c), esc3=c.m.every(function(m){return cheio(m,"A")&&cheio(m,"B")});
     var st=cp.fim===3?'<span class="badge fim">Encerrado</span>':cp.fim?'<span class="badge lib">Em jogo</span>':esc3?'<span class="badge lib">Escalado</span>':'<span class="badge">Escalando</span>';
@@ -663,10 +766,11 @@ function chip(ci,mi,t,j){
   var s=stats(j.id), pi=-1, m=S.conf[ci].m[mi];
   for(var i=0;i<m[t].length;i++) if(!m[t][i]){pi=i;break}
   var okN=pi>=0&&!erroSlot(ci,mi,t,pi,{id:j.id,x:false}), okX=pi>=0&&j.joker&&!erroSlot(ci,mi,t,pi,{id:j.id,x:true});
-  var cl=okN?(s.N===0?"verde":"meio"):okX?"extra":"off";
-  var info=okN||!j.joker?s.N+"/2":"extra "+s.X+"/2";
+  var okF=pi>=0&&!okN&&!okX&&!erroSlot(ci,mi,t,pi,{id:j.id,x:true,f:true});
+  var cl=okN?(s.N===0?"verde":"meio"):okX?"extra":okF?"terceiro":"off";
+  var info=okF?"3º jogo":okN||!j.joker?s.N+"/2":"extra "+s.X+"/2";
   if(j.joker&&okN&&s.X) info+=" · X"+s.X;
-  return '<button class="chip-j '+cl+(j.joker?" ouro":"")+'"'+(okN||okX?' data-a="pegar" data-id="'+j.id+'"':' disabled')+'>'+nivTag(j.id)+(j.joker?"⭐ ":"")+esc(j.name)+'<small>'+info+'</small></button>';
+  return '<button class="chip-j '+cl+(j.joker?" ouro":"")+'"'+(okN||okX||okF?' data-a="pegar" data-id="'+j.id+'"':' disabled')+'>'+nivTag(j.id)+(j.joker?"⭐ ":"")+esc(j.name)+'<small>'+info+'</small></button>';
 }
 function vPicker(ci,mi){
   var v=vez(); if(!v) return "";
@@ -674,7 +778,7 @@ function vPicker(ci,mi){
   var l=S.jog.filter(function(j){return j.team===v&&!j.reserva}).sort(function(a,b){
     var sa=stats(a.id).N, sb=stats(b.id).N; return (sa-sb)||a.name.localeCompare(b.name)});
   return '<div class="picker"><div class="dica" style="margin-top:0"><b>'+esc(time(v))+'</b>: toque no nome '+(S.conf[ci].m[mi].t==="D"?"(2 jogadores)":"")+
-    ' · <span class="lg verde">não jogou</span> <span class="lg meio">1 jogo</span> <span class="lg ouro">coringa</span> <span class="lg off">completo</span></div><div class="chips-j">'+
+    ' · <span class="lg verde">não jogou</span> <span class="lg meio">1 jogo</span> <span class="lg ouro">coringa</span> <span class="lg off">completo</span>'+(l.some(function(j){var m=S.conf[ci].m[mi],pi=m[v].indexOf(null);return pi>=0&&!temDisponivel(ci,mi,v,pi)})?'<br><b style="color:#b45309">Não sobrou ninguém pra esta vaga: escolha alguém para um 3º jogo.</b>':'')+'</div><div class="chips-j">'+
     l.map(function(j){return chip(ci,mi,v,j)}).join("")+'</div></div>';
 }
 function vStatus(){
@@ -695,7 +799,7 @@ function vStatus(){
   return h+'</div>';
 }
 function vConfrontos(){
-  var h=vQuadra()+vStatus(), k=atual(), ca=k<0?-1:Math.floor(k/3);
+  var h=vCampeao()+vQuadra()+vStatus(), k=atual(), ca=k<0?-1:Math.floor(k/3);
   if(adm()) h+='<div class="card"><div class="row wrap"><b class="sp">Organizador</b><button class="btn s" data-a="autoTudo">Escalar o restante automático</button>'+(S.sorteio&&!S.ord?'<button class="btn s" data-a="resorteio">Refazer sorteio</button>':'')+
     '<label class="dica" style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" data-a="estrito"'+(S.estrito?" checked":"")+'>exigir 1 simples + 1 duplas</label></div></div>';
   var aberto=ui.aberto===null?ca:ui.aberto;
@@ -806,7 +910,9 @@ function render(){
   if(ultPts&&(p.A>ultPts.A||p.B>ultPts.B)) comemorar(p.A>ultPts.A?"A":"B");
   ultPts={A:p.A,B:p.B};
   var jg=p.A+p.B;
-  $("lider").textContent=(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
+  if(finalizado()&&!trofeuMostrado){trofeuMostrado=true;setTimeout(mostrarTrofeu,ultPts&&jg===30&&!document.getElementById("intro")?700:3700);}
+  if(!finalizado()) trofeuMostrado=false;
+  $("lider").textContent=jg===30?(p.A===p.B?"Fim: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · placar final "+p.A+" × "+p.B):(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
   $("quem").textContent=net.papel?(adm()?"👑 Organizador":"🎾 Capitão "+time(net.papel)):"🔑 Entrar";
   var foco=document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.placar||document.activeElement.dataset.pt||document.activeElement.dataset.novopin||document.activeElement.id==="novos");
   if(foco) return;
