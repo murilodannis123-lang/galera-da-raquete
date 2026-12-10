@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261210151554';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210151554';
-import { REGULAMENTO } from './regulamento.js?v=20261210151554';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210151554';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210151554';
+import * as M from './motor.js?v=20261210151611';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210151611';
+import { REGULAMENTO } from './regulamento.js?v=20261210151611';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210151611';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210151611';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1933,7 +1933,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><button type="button" class="btn btn-linha" data-acao="testarCampeoes">🏆 Ver a festa dos campeões</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
@@ -2786,6 +2786,13 @@ const ACOES = {
   finNaoVou: () => { S.finConfirma = true; render(); },
   tempNao: () => { S.tempConfirma = true; render(); },
   tempTermo: () => { const T = anoRanking() + 1; pedirAceite(T, () => { toast('Aceite registrado. Você está no ranking ' + T + '!'); render(); }); },
+  // prévia da festa dos campeões (só no seu aparelho, nada salvo): usa quem está na final como se fosse campeão
+  testarCampeoes: () => {
+    const ano = anoFinals(), gs = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const id = final ? (final.sets ? vencedor(final) : final.jogador_a) : null; return id && porId(id) ? { g, ano, j: porId(id) } : null; }).filter(Boolean);
+    if (!gs.length) { toast('Ainda não tem final montada pra mostrar.'); return; }
+    S.camTeste = gs; location.hash = '#/'; S.slide = 0;
+    setTimeout(() => { fogosCampeoes(); janela('Campeões ' + ano, `<span class="cj-taca" aria-hidden="true" style="position:static">${TROFEU(44)}</span><small>CAMPEÕES DO FINALS ${ano}</small>${fotosCampeoes({ ano, grupos: gs, geral: listaGeral()[0] || null })}<button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos'); toast('Prévia: os nomes são só exemplo. O carrossel mostra os campeões até você fechar o app.'); }, 500);
+  },
   testarVamos: () => { tocarVamos(); fogos(''); toast('VAMOS!!!! (teste: nada foi salvo)'); },
   testarAceite: () => pedirAceite(anoRanking() + 1, () => {}, true),
   torEditar: (el) => { S.torEditar = el.dataset.v === '1'; render(); },
@@ -3324,6 +3331,7 @@ function fogos(texto) {
 // campeão de cada grupo do Finals, assim que a final do grupo tem placar (até começar o 1º mês da temporada nova)
 function campeoesFinals() {
   const ano = anoFinals();
+  if (S.camTeste) return S.camTeste;   // prévia do Admin (só neste aparelho, até fechar o app)
   if (!S.finals.some((f) => f.ano === ano) || S.meses.some((m) => m.id > ano + '-12')) return [];
   return ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null; return v ? { g, ano, j: porId(v) } : null; }).filter((x) => x && x.j);
 }
