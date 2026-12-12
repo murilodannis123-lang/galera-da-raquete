@@ -159,6 +159,8 @@ input.pt.a{border-color:#8fd3a8}input.pt.b{border-color:#9fb2e6}
 .qa{color:var(--roxo)}.qb{color:var(--verde)}.qx{color:#b8901f;font-size:20px}
 .crono{font-size:54px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:2px 0 8px;color:#1e1830}
 .crono.quase{color:#c77700}
+.relog{border:2px solid var(--roxo)}
+.rel{font-size:44px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.03em;margin:4px 0 6px;color:#1e1830}
 .crono.fim{color:#fff;background:var(--erro);border-radius:12px;animation:pisca 1s infinite}
 .picker{margin-top:8px;border-top:1px dashed #d9c27a;padding-top:8px}
 .chips-j{display:flex;flex-wrap:wrap;gap:6px}
@@ -263,7 +265,7 @@ var NCONF=10, MAX_NORMAL=2, MAX_EXTRA=2, MAX_CORINGAS=2;
 function novo(){
   var conf=[];
   for(var i=0;i<NCONF;i++) conf.push({m:TIPOS.map(function(x){return {t:x.t,lb:x.lb,A:new Array(x.n).fill(null),B:new Array(x.n).fill(null),placar:"",win:null};})});
-  return {v:2,inicio:"07:00",dur:10,nomes:{A:"Floresta",B:"Portal do Lago"},jog:[],conf:conf,seq:1,ord:0,estrito:true,sorteio:null};
+  return {v:2,inicio:"07:00",dur:10,nomes:{A:"Floresta",B:"Portal do Lago"},jog:[],conf:conf,seq:1,ord:0,estrito:true,sorteio:null,relIni:null,relFim:null};
 }
 function valido(o){return o&&o.v===2&&o.conf&&o.jog}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -334,11 +336,40 @@ function comemorar(lado){
 
 /* ---------- horário e cronômetro ---------- */
 function durMin(){return +S.dur||10}
-function horario(k){var p=(S.inicio||"07:00").split(":"),t=(+p[0])*60+(+p[1])+k*durMin();return ("0"+Math.floor(t/60)%24).slice(-2)+":"+("0"+t%60).slice(-2)}
+function hhmm(ts){var d=new Date(ts);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function horario(k){var t=k*durMin();if(S.relIni)return hhmm(S.relIni+t*60000);return ("0"+Math.floor(t/60)).slice(-2)+":"+("0"+t%60).slice(-2)}
+function hms(ms){var s=Math.max(0,Math.floor(ms/1000));return ("0"+Math.floor(s/3600)).slice(-2)+":"+("0"+Math.floor(s/60)%60).slice(-2)+":"+("0"+s%60).slice(-2)}
+function durTotal(){return NCONF*3*durMin()*60000}
+function vRelogio(){
+  if(!S.sorteio) return "";
+  var h='<div class="card relog"><div class="row"><b class="sp">⏱ Relógio da Copa</b>';
+  if(!S.relIni){
+    h+='</div><div class="rel" >00:00:00</div><div class="dica" style="text-align:center">Previsão: 30 jogos × '+durMin()+' min = '+hms(durTotal()).slice(0,5).replace(":","h")+'. O relógio começa quando tocar em Início.</div>';
+    h+=pode()?'<div class="row" style="justify-content:center"><button class="btn v" data-a="relIni">▶ Início</button></div>':'<div class="dica" style="text-align:center">Aguardando o início.</div>';
+    return h+'</div>';
+  }
+  if(S.relFim){
+    var p=pontos(), emp=p.A===p.B;
+    h+='<span class="badge fim">Encerrada</span></div><div class="rel">'+hms(S.relFim-S.relIni)+'</div>'+
+      '<div class="dica" style="text-align:center">Começou às '+hhmm(S.relIni)+' e terminou às '+hhmm(S.relFim)+'.<br>Soma dos pontos: <b>'+esc(time("A"))+' '+p.A+' × '+p.B+' '+esc(time("B"))+'</b> → '+(emp?'<b>empate</b>':'<b>'+esc(time(p.A>p.B?"A":"B"))+' vencedor</b>')+'</div>';
+    if(adm()) h+='<div class="row" style="justify-content:center"><button class="btn s" data-a="relReabrir">Reabrir a Copa</button></div>';
+    return h+'</div>';
+  }
+  var fimPrev=S.relIni+durTotal();
+  h+='<span class="badge lib">Valendo</span></div><div class="rel" data-rel="1">'+hms(Date.now()-S.relIni)+'</div>'+
+    '<div class="dica" style="text-align:center" data-relinfo="1">'+relInfo()+'</div>';
+  if(adm()) h+='<div class="row" style="justify-content:center"><button class="btn s'+(ui.excluir==="ENCERRAR"?" r":"")+'" data-a="relFim">'+(ui.excluir==="ENCERRAR"?"Confirmar: encerrar e somar os pontos":"⏹ Encerrar agora")+'</button></div>'+
+    (ui.excluir==="ENCERRAR"?'<div class="dica" style="text-align:center">Os jogos sem resultado ficam de fora. Vence quem tiver mais pontos até aqui.</div>':'');
+  return h+'</div>';
+}
+function relInfo(){
+  var fimPrev=S.relIni+durTotal(), falta=fimPrev-Date.now();
+  return 'Começou às <b>'+hhmm(S.relIni)+'</b> · termina previsto às <b>'+hhmm(fimPrev)+'</b><br>'+(falta>0?'Faltam '+hms(falta).slice(0,5).replace(":","h")+' pelo previsto':'⚠ Passou '+Math.round(-falta/60000)+' min do previsto');
+}
 function emQuadra(){for(var k=0;k<NCONF*3;k++){if(!partida(k).win)return k}return -1}
 function restante(m){return m.ini?durMin()*60000-(Date.now()-m.ini):null}
 function fmt(ms){var neg=ms<0;ms=Math.abs(ms);var s=Math.floor(ms/1000);return (neg?"+":"")+Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
-function finalizado(){for(var k=0;k<NCONF*3;k++){if(!partida(k).win)return false}return true}
+function finalizado(){if(S.relFim)return true;for(var k=0;k<NCONF*3;k++){if(!partida(k).win)return false}return true}
 function logoTime(t){var im=document.querySelectorAll(".logo-t img");return im[t==="A"?0:1]?im[t==="A"?0:1].src:""}
 function trofeuSVG(w){
   return '<svg class="trofeu-svg" width="'+w+'" viewBox="0 0 200 244" role="img" aria-label="Troféu">'+
@@ -395,6 +426,7 @@ function mostrarTrofeu(){
   try{navigator.vibrate&&navigator.vibrate([120,80,120,80,300])}catch(e){}
 }
 function vQuadra(){
+  if(S.relFim) return "";
   var k=emQuadra(); if(k<0) return "";
   var m=partida(k), ci=Math.floor(k/3), r=restante(m), pronto=cheio(m,"A")&&cheio(m,"B");
   var lado=function(t){return m[t].some(Boolean)?esc(m[t].map(nome).join(" / ")):'<span class="esp">a escalar</span>'};
@@ -406,7 +438,7 @@ function vQuadra(){
   }else if(pode()){
     h+='<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">'+(m.ini?'<button class="btn s" data-a="crono0" data-c="'+ci+'" data-m="'+(k%3)+'">↺ Zerar tempo</button>':'<button class="btn v" data-a="crono" data-c="'+ci+'" data-m="'+(k%3)+'">▶ Iniciar '+durMin()+' min</button>')+'</div>'+vRes(ci,k%3);
   }
-  var atraso=Math.round((Date.now()-hojeMin(horario(k)))/60000);
+  var atraso=S.relIni?Math.round((Date.now()-S.relIni-k*durMin()*60000)/60000):0;
   if(atraso>2&&atraso<180&&!m.ini) h+='<div class="dica" style="text-align:center">⏱ '+atraso+' min atrasado em relação ao previsto</div>';
   return h+'</div>';
 }
@@ -422,6 +454,7 @@ function vRes(ci,mi){
 }
 function hojeMin(hhmm){var d=new Date(),p=hhmm.split(":");d.setHours(+p[0],+p[1],0,0);return d.getTime()}
 setInterval(function(){
+  var rl=document.querySelector("[data-rel]"); if(rl&&S.relIni&&!S.relFim){var tx=hms(Date.now()-S.relIni); if(rl.textContent!==tx) rl.textContent=tx; var ri=document.querySelector("[data-relinfo]"); if(ri){var ih=relInfo(); if(ri.innerHTML!==ih) ri.innerHTML=ih;}}
   var el=document.querySelector("[data-crono]"); if(!el) return;
   var m=partida(+el.dataset.crono), r=restante(m); if(r===null) return;
   var txt=r<=0?"TEMPO!":fmt(r); if(el.textContent!==txt){el.textContent=txt; el.classList.toggle("fim",r<=0); el.classList.toggle("quase",r>0&&r<120000);
@@ -504,7 +537,7 @@ var LIVRE={verTrofeu:1,tab:1,abrir:1,timeJog:1,login:1,entrar:1,sair:1,backup:1,
 function act(a,d){
   var m;
   if(!LIVRE[a]&&!pode()){toast("Entre com o PIN para alterar");return;}
-  var soAdm={zerarPlacar:1,recomecar:1,autoTudo:1,limparConf:1,estrito:1,reserva:1,editar:1,del:1,addJog:1,restaurar:1,zerar:1,resorteio:1};
+  var soAdm={zerarPlacar:1,recomecar:1,autoTudo:1,limparConf:1,estrito:1,reserva:1,editar:1,del:1,addJog:1,restaurar:1,zerar:1,resorteio:1,relFim:1,relReabrir:1,relZerar:1};
   if(soAdm[a]&&!adm()){toast("Só o organizador faz isso");return;}
   switch(a){
     case "nivel": setNivel(d.id,d.n); return;
@@ -519,6 +552,19 @@ function act(a,d){
     case "sorteio":
       if(S.sorteio){toast("Sorteio já feito");return;}
       S.sorteio=Math.random()<.5?"A":"B"; toast("🎲 "+time(S.sorteio)+" escolhe primeiro"); break;
+    case "relIni":
+      if(!S.sorteio){toast("Faça o sorteio primeiro");return;}
+      if(S.relIni){toast("Já começou");return;}
+      S.relIni=Date.now(); S.relFim=null; toast("⏱ Começou! Previsto terminar às "+hhmm(S.relIni+durTotal())); break;
+    case "relFim":
+      if(!S.relIni||S.relFim) return;
+      if(ui.excluir!=="ENCERRAR"){ui.excluir="ENCERRAR";render();return;}
+      ui.excluir=null; S.relFim=Date.now(); var pf=pontos();
+      toast(pf.A===pf.B?"Encerrada: empate "+pf.A+" × "+pf.B:"Encerrada: "+time(pf.A>pf.B?"A":"B")+" venceu "+Math.max(pf.A,pf.B)+" × "+Math.min(pf.A,pf.B)); break;
+    case "relReabrir": S.relFim=null; toast("Copa reaberta, relógio continua"); break;
+    case "relZerar":
+      if(ui.excluir!=="RELZERAR"){ui.excluir="RELZERAR";render();return;}
+      ui.excluir=null; S.relIni=null; S.relFim=null; toast("Relógio zerado"); break;
     case "resorteio":
       if(S.ord){toast("Já tem jogador escalado");return;}
       S.sorteio=null; break;
@@ -601,11 +647,11 @@ function act(a,d){
       break;
     case "zerarPlacar":
       if(ui.excluir!=="ZPLACAR"){ui.excluir="ZPLACAR";render();return;}
-      S.conf.forEach(function(c){c.m.forEach(function(mm){mm.win=null;mm.placar="";delete mm.ini;})}); ui.excluir=null; ultPts=null;
+      S.conf.forEach(function(c){c.m.forEach(function(mm){mm.win=null;mm.placar="";delete mm.ini;})}); S.relIni=null; S.relFim=null; ui.excluir=null; ultPts=null;
       toast("Placar zerado. Escalação mantida."); break;
     case "recomecar":
       if(ui.excluir!=="RECOMECAR"){ui.excluir="RECOMECAR";render();return;}
-      var nv=novo(); S.conf=nv.conf; S.sorteio=null; S.ord=0; ui.excluir=null; toast("Escalação e resultados apagados. Jogadores e coringas mantidos."); break;
+      var nv=novo(); S.conf=nv.conf; S.sorteio=null; S.ord=0; S.relIni=null; S.relFim=null; ui.excluir=null; toast("Escalação e resultados apagados. Jogadores e coringas mantidos."); break;
     case "zerar":
       if(ui.excluir!=="ZERAR"){ui.excluir="ZERAR";render();return;}
       S=novo(); ui.excluir=null; toast("Campeonato zerado"); break;
@@ -736,7 +782,7 @@ function vLogin(){
     '<div class="row"><input type="password" inputmode="numeric" id="pin" placeholder="PIN"><button class="btn p" data-a="entrar">Entrar</button></div></div>';
 }
 function vPlacar(){
-  var h=vCampeao()+vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
+  var h=vCampeao()+vRelogio()+vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
   S.conf.forEach(function(c,ci){
     var cp=confPts(c), esc3=c.m.every(function(m){return cheio(m,"A")&&cheio(m,"B")});
     var st=cp.fim===3?'<span class="badge fim">Encerrado</span>':cp.fim?'<span class="badge lib">Em jogo</span>':esc3?'<span class="badge lib">Escalado</span>':'<span class="badge">Escalando</span>';
@@ -799,7 +845,7 @@ function vStatus(){
   return h+'</div>';
 }
 function vConfrontos(){
-  var h=vCampeao()+vQuadra()+vStatus(), k=atual(), ca=k<0?-1:Math.floor(k/3);
+  var h=vCampeao()+vRelogio()+vQuadra()+(S.relFim?"":vStatus()), k=atual(), ca=k<0?-1:Math.floor(k/3);
   if(adm()) h+='<div class="card"><div class="row wrap"><b class="sp">Organizador</b><button class="btn s" data-a="autoTudo">Escalar o restante automático</button>'+(S.sorteio&&!S.ord?'<button class="btn s" data-a="resorteio">Refazer sorteio</button>':'')+
     '<label class="dica" style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" data-a="estrito"'+(S.estrito?" checked":"")+'>exigir 1 simples + 1 duplas</label></div></div>';
   var aberto=ui.aberto===null?ca:ui.aberto;
@@ -894,9 +940,10 @@ function vRelatorio(){
   })});
   if(!n) h+='<div class="dica">Nenhum resultado ainda.</div>';
   h+='</div>';
-  if(adm()) h+='<div class="card"><h2>Organizador</h2>'+vPins()+'<h3>Jogo</h3><div class="row" style="margin-bottom:8px"><label class="dica" style="margin:0">Início <input type="text" data-cfg="inicio" value="'+esc(S.inicio||"07:00")+'" style="width:76px"></label><label class="dica" style="margin:0">Minutos por jogo <input type="text" inputmode="numeric" data-cfg="dur" value="'+durMin()+'" style="width:56px"></label></div><div class="dica"><b>Zerar placar</b> apaga só os resultados (a escalação fica). <b>Recomeçar escalação</b> apaga escalação, sorteio e resultados (jogadores e coringas ficam). Backup: tudo já fica salvo online; a cópia é só garantia extra.</div>'+
+  if(adm()) h+='<div class="card"><h2>Organizador</h2>'+vPins()+'<h3>Jogo</h3><div class="row" style="margin-bottom:8px"><label class="dica" style="margin:0">Minutos por jogo <input type="text" inputmode="numeric" data-cfg="dur" value="'+durMin()+'" style="width:56px"></label></div><div class="dica"><b>Zerar placar</b> apaga só os resultados (a escalação fica). <b>Recomeçar escalação</b> apaga escalação, sorteio e resultados (jogadores e coringas ficam). Backup: tudo já fica salvo online; a cópia é só garantia extra.</div>'+
     '<textarea id="bk" class="hide" placeholder="Cole aqui um backup para restaurar"></textarea>'+
     '<div class="row wrap" style="margin-top:8px"><button class="btn p s" data-a="backup">Copiar backup</button><button class="btn s" data-a="mostrarBk">Colar backup</button><button class="btn s hide" id="btRest" data-a="restaurar">Confirmar restauração</button><span class="sp"></span>'+
+    '<button class="btn s'+(ui.excluir==="RELZERAR"?" r":"")+'" data-a="relZerar">'+(ui.excluir==="RELZERAR"?"Confirmar: zerar relógio":"Zerar relógio")+'</button>'+
     '<button class="btn s'+(ui.excluir==="ZPLACAR"?" r":"")+'" data-a="zerarPlacar">'+(ui.excluir==="ZPLACAR"?"Confirmar: zerar placar":"Zerar placar")+'</button>'+
     '<button class="btn s'+(ui.excluir==="RECOMECAR"?" r":"")+'" data-a="recomecar">'+(ui.excluir==="RECOMECAR"?"Confirmar: apagar escalação":"Recomeçar escalação")+'</button></div></div>';
   return h;
@@ -910,9 +957,9 @@ function render(){
   if(ultPts&&(p.A>ultPts.A||p.B>ultPts.B)) comemorar(p.A>ultPts.A?"A":"B");
   ultPts={A:p.A,B:p.B};
   var jg=p.A+p.B;
-  if(finalizado()&&!trofeuMostrado){trofeuMostrado=true;setTimeout(mostrarTrofeu,ultPts&&jg===30&&!document.getElementById("intro")?700:3700);}
+  if(finalizado()&&!trofeuMostrado){trofeuMostrado=true;setTimeout(mostrarTrofeu,ultPts&&(jg===30||S.relFim)&&!document.getElementById("intro")?700:3700);}
   if(!finalizado()) trofeuMostrado=false;
-  $("lider").textContent=jg===30?(p.A===p.B?"Fim: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · placar final "+p.A+" × "+p.B):(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
+  $("lider").textContent=S.relFim&&jg<30?(p.A===p.B?"Encerrada: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · encerrada "+p.A+" × "+p.B):jg===30?(p.A===p.B?"Fim: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · placar final "+p.A+" × "+p.B):(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
   $("quem").textContent=net.papel?(adm()?"👑 Organizador":"🎾 Capitão "+time(net.papel)):"🔑 Entrar";
   var foco=document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.placar||document.activeElement.dataset.pt||document.activeElement.dataset.novopin||document.activeElement.id==="novos");
   if(foco) return;
@@ -927,7 +974,7 @@ function render(){
 document.addEventListener("click",function(e){
   var n=e.target.closest("nav button"); if(n){act("tab",{v:n.dataset.tab});return;}
   var b=e.target.closest("[data-a]"); if(!b||b.tagName==="SELECT"||b.type==="checkbox"||b.tagName==="A") return;
-  if(["del","zerar","coringa","recomecar","zerarPlacar"].indexOf(b.dataset.a)<0) ui.excluir=null;
+  if(["del","zerar","coringa","recomecar","zerarPlacar","relFim","relZerar"].indexOf(b.dataset.a)<0) ui.excluir=null;
   act(b.dataset.a,b.dataset);
 });
 document.addEventListener("change",function(e){
