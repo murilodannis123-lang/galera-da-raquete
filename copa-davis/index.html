@@ -318,8 +318,11 @@ function stats(id,ig){
   });
   r.N=r.S+r.D; return r;
 }
-function pontos(){var p={A:0,B:0};S.conf.forEach(function(c){c.m.forEach(function(m){if(m.win)p[m.win]++})});return p}
-function confPts(c){var p={A:0,B:0,fim:0};c.m.forEach(function(m){if(m.win){p[m.win]++;p.fim++}});return p}
+/* placar geral = soma dos pontos de todos os jogos (ex.: 10-7 dá 10 e 7) */
+function ptsJogo(m){if(!m.win)return {A:0,B:0};var q=String(m.placar||"").split("-");var a=parseInt(q[0],10),b=parseInt(q[1],10);if(isNaN(a)||isNaN(b))return {A:m.win==="A"?1:0,B:m.win==="B"?1:0};return {A:a,B:b}}
+function pontos(){var p={A:0,B:0};S.conf.forEach(function(c){c.m.forEach(function(m){var x=ptsJogo(m);p.A+=x.A;p.B+=x.B})});return p}
+function vitorias(){var v={A:0,B:0};S.conf.forEach(function(c){c.m.forEach(function(m){if(m.win)v[m.win]++})});return v}
+function confPts(c){var p={A:0,B:0,fim:0};c.m.forEach(function(m){if(m.win){var x=ptsJogo(m);p.A+=x.A;p.B+=x.B;p.fim++}});return p}
 
 /* ---------- som de pedra e animação do ponto ---------- */
 var AC=null;
@@ -1007,10 +1010,10 @@ function render(){
   ultSorteio=S.sorteio||null;
   if(ultPts&&(p.A>ultPts.A||p.B>ultPts.B)) comemorar(p.A>ultPts.A?"A":"B");
   ultPts={A:p.A,B:p.B};
-  var jg=p.A+p.B;
+  var vt=vitorias(), jg=vt.A+vt.B, vtxt=" · jogos vencidos "+vt.A+" × "+vt.B;
   if(finalizado()&&!trofeuMostrado){trofeuMostrado=true;setTimeout(mostrarTrofeu,ultPts&&(jg===30||S.relFim)&&!document.getElementById("intro")?700:3700);}
   if(!finalizado()) trofeuMostrado=false;
-  $("lider").textContent=S.relFim&&jg<30?(p.A===p.B?"Encerrada: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · encerrada "+p.A+" × "+p.B):jg===30?(p.A===p.B?"Fim: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · placar final "+p.A+" × "+p.B):(p.A>=16||p.B>=16)?"🏆 "+time(p.A>=16?"A":"B")+" campeão!"+(jg<30?" · "+(30-jg)+" partida(s) restantes":""):jg?(p.A===p.B?"Empate":"Vantagem "+time(p.A>p.B?"A":"B"))+" · "+(30-jg)+" partida(s) restantes":"30 partidas · 10 confrontos";
+  $("lider").textContent=S.relFim&&jg<30?(p.A===p.B?"Encerrada: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · encerrada "+p.A+" × "+p.B):jg===30?(p.A===p.B?"Fim: empate "+p.A+" × "+p.B:"🏆 "+time(p.A>p.B?"A":"B")+" campeão · placar final "+p.A+" × "+p.B):jg?(p.A===p.B?"Empate nos pontos":"Vantagem "+time(p.A>p.B?"A":"B")+" por "+Math.abs(p.A-p.B)+" ponto(s)")+" · "+(30-jg)+" jogo(s) restantes"+vtxt:"Soma dos pontos de todos os jogos · 30 jogos";
   $("quem").textContent=net.papel?(adm()?"👑 Organizador":"🎾 Capitão "+time(net.papel)):"🔑 Entrar";
   var foco=document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.placar||document.activeElement.dataset.pt||document.activeElement.dataset.novopin||document.activeElement.id==="novos");
   if(foco) return;
