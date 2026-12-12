@@ -111,6 +111,24 @@ textarea{min-height:110px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1e1830;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:9;opacity:0;transition:.2s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 .hide{display:none}
+.sorteio{border:2px solid #e0b400}
+.st-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}
+.st-logo{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.55;transition:.2s}
+.st-logo img{width:96px;height:70px;object-fit:contain;background:#fff;border:2px solid var(--lin);border-radius:10px;padding:4px}
+.st-logo b{font-size:12px}
+.st-logo.st-on{opacity:1}.st-logo.st-on img{border-color:#e0b400;box-shadow:0 0 0 3px #fff4c2}
+.st-x{font-weight:900;color:#b8901f}
+.sort-anim{position:fixed;inset:0;z-index:70;background:rgba(10,12,24,.88);display:flex;align-items:center;justify-content:center;color:#fff;animation:fIn .3s}
+.sort-anim.sai{opacity:0;transition:opacity .4s}
+.sa-box{text-align:center}
+.sa-tit{font-weight:900;letter-spacing:.2em;color:#f2d27a;font-size:20px}
+.sa-row{display:flex;gap:18px;justify-content:center;margin:20px 0}
+.sa-logo{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:.35;transform:scale(.9);transition:all .12s}
+.sa-logo img{width:min(36vw,170px);height:min(27vw,125px);object-fit:contain;background:#fff;border:4px solid #555;border-radius:16px;padding:6px;box-sizing:border-box}
+.sa-logo b{font-size:16px}
+.sa-logo.on{opacity:1;transform:scale(1)}.sa-logo.on img{border-color:#e2bd5c}
+.sa-logo.ganhou{opacity:1;transform:scale(1.1)}.sa-logo.ganhou img{border-color:#e2bd5c;box-shadow:0 0 30px rgba(226,189,92,.8)}
+.sa-res{font-size:22px;min-height:30px}.sa-res b{color:#f2d27a}
 .campeao{text-align:center;background:radial-gradient(ellipse at 50% 0%,#fff6d6,#fff 70%);border:2px solid #e0b400}
 .camp-tit{font-weight:900;letter-spacing:.12em;color:#8a6417;font-size:13px}
 .camp-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
@@ -340,6 +358,33 @@ function hhmm(ts){var d=new Date(ts);return ("0"+d.getHours()).slice(-2)+":"+("0
 function horario(k){var t=k*durMin();if(S.relIni)return hhmm(S.relIni+t*60000);return ("0"+Math.floor(t/60)).slice(-2)+":"+("0"+t%60).slice(-2)}
 function hms(ms){var s=Math.max(0,Math.floor(ms/1000));return ("0"+Math.floor(s/3600)).slice(-2)+":"+("0"+Math.floor(s/60)%60).slice(-2)+":"+("0"+s%60).slice(-2)}
 function durTotal(){return NCONF*3*durMin()*60000}
+function vSorteio(){
+  if(S.ord&&S.sorteio) return "";
+  var lg=function(t){var u=logoTime(t);return '<div class="st-logo'+(S.sorteio===t?" st-on":"")+'">'+(u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(time(t))+'</b></div>'};
+  var h='<div class="card sorteio"><div class="row"><b class="sp">🎲 Sorteio: quem começa escalando</b></div><div class="st-row">'+lg("A")+'<div class="st-x">×</div>'+lg("B")+'</div>';
+  if(!S.sorteio){
+    h+=pode()?'<div class="row" style="justify-content:center"><button class="btn v" data-a="sorteio">🎲 Sortear</button></div>':'<div class="dica" style="text-align:center">Aguardando o sorteio.</div>';
+  }else{
+    h+='<div class="dica" style="text-align:center;font-size:14px"><b>'+esc(time(S.sorteio))+'</b> começa escalando. No jogo seguinte a ordem inverte.</div>';
+    if(adm()) h+='<div class="row" style="justify-content:center"><button class="btn s" data-a="resorteio">🎲 Sortear de novo</button></div>';
+  }
+  return h+'</div>';
+}
+var ultSorteio;
+function animarSorteio(res){
+  var v=$("sortAnim"); if(v) v.remove();
+  var d=document.createElement("div"); d.id="sortAnim"; d.className="sort-anim";
+  var lg=function(t){var u=logoTime(t);return '<div class="sa-logo" data-t="'+t+'">'+(u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(time(t))+'</b></div>'};
+  d.innerHTML='<div class="sa-box"><div class="sa-tit">🎲 SORTEIO</div><div class="sa-row">'+lg("A")+lg("B")+'</div><div class="sa-res">&nbsp;</div></div>';
+  document.body.appendChild(d);
+  var els=d.querySelectorAll(".sa-logo"), i=0, passos=14+(res==="B"?1:0), tempo=70;
+  (function gira(){
+    els.forEach(function(e,k){e.classList.toggle("on",k===i%2)});
+    if(i>=passos){ els.forEach(function(e){e.classList.toggle("ganhou",e.dataset.t===res)}); d.querySelector(".sa-res").innerHTML='<b>'+esc(time(res))+'</b> começa escalando!'; setTimeout(pedra,10);
+      d.addEventListener("click",function(){d.remove()}); setTimeout(function(){if(d.parentNode){d.classList.add("sai");setTimeout(function(){d.remove()},400)}},3200); return; }
+    i++; tempo*=1.13; setTimeout(gira,tempo);
+  })();
+}
 function vRelogio(){
   if(!S.sorteio) return "";
   var h='<div class="card relog"><div class="row"><b class="sp">⏱ Relógio da Copa</b>';
@@ -568,7 +613,7 @@ function act(a,d){
       ui.excluir=null; S.relIni=null; S.relFim=null; toast("Relógio zerado"); break;
     case "resorteio":
       if(S.ord){toast("Já tem jogador escalado");return;}
-      S.sorteio=null; break;
+      S.sorteio=Math.random()<.5?"A":"B"; toast("🎲 "+time(S.sorteio)+" começa escalando"); break;
     case "pegar":
       if(S.relFim){toast("A Copa foi encerrada");return;}
       var kp=atual(); if(kp<0) return; var tp=jog(d.id).team;
@@ -677,7 +722,7 @@ function aplicar(row,forca){
   if(!row) return;
   if(!forca&&(row.versao<=net.versao||net.salvando||net.pendente)) return;
   net.versao=row.versao;
-  if(forca) ultPts=null;
+  if(forca){ultPts=null;ultSorteio=undefined;}
   S=valido(row.estado)?row.estado:novo(); cache(); render();
 }
 function baixar(forca){
@@ -785,7 +830,7 @@ function vLogin(){
     '<div class="row"><input type="password" inputmode="numeric" id="pin" placeholder="PIN"><button class="btn p" data-a="entrar">Entrar</button></div></div>';
 }
 function vPlacar(){
-  var h=vCampeao()+vRelogio()+vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
+  var h=vCampeao()+vSorteio()+vRelogio()+vQuadra()+'<div class="card"><div class="row"><h2 class="sp" style="margin:0">Confrontos</h2><a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoWhats())+'">Enviar no WhatsApp</a></div></div>';
   S.conf.forEach(function(c,ci){
     var cp=confPts(c), esc3=c.m.every(function(m){return cheio(m,"A")&&cheio(m,"B")});
     var st=cp.fim===3?'<span class="badge fim">Encerrado</span>':cp.fim?'<span class="badge lib">Em jogo</span>':esc3?'<span class="badge lib">Escalado</span>':'<span class="badge">Escalando</span>';
@@ -958,6 +1003,8 @@ function render(){
   $("hA").textContent=time("A"); $("hB").textContent=time("B");
 
   $("pA").textContent=p.A; $("pB").textContent=p.B;
+  if(ultSorteio!==undefined&&S.sorteio&&S.sorteio!==ultSorteio) animarSorteio(S.sorteio);
+  ultSorteio=S.sorteio||null;
   if(ultPts&&(p.A>ultPts.A||p.B>ultPts.B)) comemorar(p.A>ultPts.A?"A":"B");
   ultPts={A:p.A,B:p.B};
   var jg=p.A+p.B;
