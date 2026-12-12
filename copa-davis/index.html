@@ -470,6 +470,7 @@ function vez(){var k=atual();if(k<0||!S.sorteio)return null;var f=primeiro(k);re
 function ultimaDoOutro(t){var o=-1;cada(function(sl,ci,mi,tt){if(tt!==t&&sl.o>o)o=sl.o});return o}
 function podeSlot(ci,mi,t,pi){
   var m=S.conf[ci].m[mi], sl=m[t][pi];
+  if(S.relFim) return false;
   if(adm()) return !m.win;
   if(cap()!==t||m.win||!S.sorteio) return false;
   if(!sl) return ci*3+mi===atual()&&vez()===t;
@@ -569,6 +570,7 @@ function act(a,d){
       if(S.ord){toast("Já tem jogador escalado");return;}
       S.sorteio=null; break;
     case "pegar":
+      if(S.relFim){toast("A Copa foi encerrada");return;}
       var kp=atual(); if(kp<0) return; var tp=jog(d.id).team;
       if(!adm()&&cap()!==tp){toast("Só o capitão do "+time(tp));return;}
       if(vez()!==tp){toast("Não é a vez do "+time(tp));return;}
@@ -598,6 +600,7 @@ function act(a,d){
     case "crono": m=S.conf[d.c].m[d.m]; m.ini=Date.now(); toast("⏱ Valendo! "+durMin()+" minutos"); break;
     case "crono0": m=S.conf[d.c].m[d.m]; delete m.ini; break;
     case "gravar":
+      if(S.relFim){toast("A Copa foi encerrada");return;}
       m=S.conf[d.c].m[d.m]; if(!cheio(m,"A")||!cheio(m,"B")){toast("Escalação incompleta");return;}
       var ia=document.querySelector('[data-pt="'+d.c+','+d.m+',A"]'), ib=document.querySelector('[data-pt="'+d.c+','+d.m+',B"]');
       var va=parseInt(ia&&ia.value,10), vb=parseInt(ib&&ib.value,10);
@@ -819,6 +822,7 @@ function chip(ci,mi,t,j){
   return '<button class="chip-j '+cl+(j.joker?" ouro":"")+'"'+(okN||okX||okF?' data-a="pegar" data-id="'+j.id+'"':' disabled')+'>'+nivTag(j.id)+(j.joker?"⭐ ":"")+esc(j.name)+'<small>'+info+'</small></button>';
 }
 function vPicker(ci,mi){
+  if(S.relFim) return "";
   var v=vez(); if(!v) return "";
   if(!(adm()||cap()===v)) return "";
   var l=S.jog.filter(function(j){return j.team===v&&!j.reserva}).sort(function(a,b){
