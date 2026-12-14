@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214090131';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214090131';
-import { REGULAMENTO } from './regulamento.js?v=20261214090131';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214090131';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214090131';
+import * as M from './motor.js?v=20261214091554';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214091554';
+import { REGULAMENTO } from './regulamento.js?v=20261214091554';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214091554';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214091554';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2502,10 +2502,9 @@ function cardTemporada() {
 }
 // subidas de grupo pra temporada nova (regra 5.3): valem só quando a temporada começa, então o 2026 fica como terminou
 const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B', 'Caio Claro': 'A', 'Fernando Afonso': 'A' } };
-const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 function mudancasGrupo(T) {
   const m = MUDANCAS_GRUPO[T] || {}, out = {};
-  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome) === semAcento(nome)); if (j && j.grupo !== g) out[j.id] = g; });
+  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome).trim() === semAcento(nome).trim()); if (j && j.grupo !== g) out[j.id] = g; });
   return out;
 }
 // prévia da temporada nova, sem salvar nada: grupos já com as subidas e os pontos de partida

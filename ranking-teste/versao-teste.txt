@@ -1,1 +1,1 @@
-20261214090131 Parabéns campeão + dino que cresce + prévia 2027 com subidas
+20261214091554 Correção: app não abria (semAcento duplicado)
