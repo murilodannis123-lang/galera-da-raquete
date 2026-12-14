@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214091554';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214091554';
-import { REGULAMENTO } from './regulamento.js?v=20261214091554';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214091554';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214091554';
+import * as M from './motor.js?v=20261214092155';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092155';
+import { REGULAMENTO } from './regulamento.js?v=20261214092155';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092155';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092155';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -697,10 +697,10 @@ function lembreteFechado() {
 
 // derrotas seguidas no ranking (do mês mais recente pra trás; para na 1ª vitória). WO dado conta como derrota
 function derrotasSeguidas(id) {
-  const meus = S.jogos.filter((g) => (g.jogador_a === id || g.jogador_b === id) && (g.sets || (g.wo_de && g.wo_status !== 'anulado')))
+  const meus = S.jogos.filter((g) => (g.jogador_a === id || g.jogador_b === id) && vencedor(g))
     .sort((a, b) => (a.mes < b.mes ? 1 : a.mes > b.mes ? -1 : 0));
   let n = 0;
-  for (const g of meus) { const v = g.wo_de ? (g.wo_de === g.jogador_a ? g.jogador_b : g.jogador_a) : vencedor(g); if (v === id) break; n++; }
+  for (const g of meus) { if (vencedor(g) === id) break; n++; }
   return n;
 }
 // dinossauro verde andando (desenho próprio) pra quem perdeu: um pouco maior, e cresce a cada derrota seguida (até ganhar)
@@ -1469,6 +1469,8 @@ function finalsAgora() {
 const TORNEIO_10 = 'duplas-10';
 const BASE_TORNEIO = { classes: ['A', 'B', 'C'], inscricoes: false, publicado: false, aberto: false, camisetas: true, valor: null, valor_camiseta: null, pix_chave: '19997635743', pix_nome: 'Daniella Gesualdo', zap: '19996194094', zap_nome: 'Daniella', data: '', obs: '', insc_ini: '', insc_fim: '', foto_url: '' };
 const TORNEIO_PADRAO = { ...BASE_TORNEIO, nome: '10º Torneio de Duplas', publicado: true, aberto: true, foto_url: 'icones/torneio-10.png?v=3', criado_em: '2026-11-01' };
+// torneio ainda sem data definida: mostra este aviso no lugar das datas (tirar daqui quando a data sair)
+const SEM_DATA = { [TORNEIO_10]: 'Datas ainda sem previsão · logo mais divulgaremos' };
 let TORNEIO = TORNEIO_10;   // o torneio aberto na tela agora (do jogador ou do Admin)
 const torneioCfg = (id = TORNEIO) => ({ ...(id === TORNEIO_10 ? TORNEIO_PADRAO : { ...BASE_TORNEIO, nome: 'Torneio' }), ...((S.config || {})['torneio_' + id] || {}) });
 function torneiosIds() {
@@ -1494,7 +1496,7 @@ function situacaoTorneio(id) {
   if (fs.length && fs.every((f) => f === 'encerrado')) return { txt: 'ENCERRADO' };
   if (fs.length) return { txt: 'JOGOS ROLANDO', verm: true };
   if (torneioAberto(id)) return { txt: 'INSCRIÇÕES ABERTAS', verm: true };
-  if (c.inscricoes && c.insc_ini && h < c.insc_ini) return { txt: 'INSCRIÇÕES A PARTIR DE ' + diaMes(c.insc_ini) };
+  if (c.inscricoes && c.insc_ini && h < c.insc_ini) return { txt: SEM_DATA[id] ? 'EM BREVE' : 'INSCRIÇÕES A PARTIR DE ' + diaMes(c.insc_ini) };
   if (c.duplas && Object.keys(c.duplas).length) return { txt: 'DUPLAS SORTEADAS' };
   if (c.inscricoes && c.insc_fim && h > c.insc_fim) return { txt: 'INSCRIÇÕES ENCERRADAS' };
   return { txt: 'EM BREVE' };
@@ -1554,7 +1556,7 @@ function telaTorneios() {
   const cartao = (href, tit, sub, tag, fundo, verm, ic) => `<a class="card tor" href="${href}">${fundo || ''}<span class="tor-ic">${ic || TROFEU(46)}</span><span class="tor-tx"><b class="cond">${tit}</b><small>${sub}</small>${tag ? `<span class="tag${verm ? ' tag-pisca' : ''}" style="background:${verm ? 'var(--verm)' : 'var(--bola)'};color:${verm ? '#fff' : 'var(--noite)'};align-self:flex-start;margin-top:4px">${tag}</span>` : ''}</span><span class="tor-seta" aria-hidden="true">›</span></a>`;
   const tors = torneiosIds().filter(torneioVisivel).map((id) => {
     const c = torneioCfg(id), s = situacaoTorneio(id), f = esc(fotoTorneio(c));
-    return cartao('#/torneio/' + id, esc(c.nome), esc(c.data || 'Portal do Lago Open de Tênis'), s.txt, `<img class="tor-logo" src="${f}" alt="" aria-hidden="true">`, s.verm, `<img src="${f}" alt="" style="width:62px;height:62px;border-radius:16px;object-fit:cover">`);
+    return cartao('#/torneio/' + id, esc(c.nome), esc(SEM_DATA[id] || c.data || 'Portal do Lago Open de Tênis'), s.txt, `<img class="tor-logo" src="${f}" alt="" aria-hidden="true">`, s.verm, `<img src="${f}" alt="" style="width:62px;height:62px;border-radius:16px;object-fit:cover">`);
   }).join('');
   return voltar('Torneios', 'Portal do Lago Open de Tênis') + `<div class="conteudo">
     ${soTorneio() ? '' : cartao('#/finals', 'Finals ' + ano, esc(stFin), finalsAgora() ? 'FINALS ROLANDO' : '', '', finalsAgora())}
@@ -1566,13 +1568,13 @@ function telaTorneio(id) {
   if (!torneioVisivel(TORNEIO)) return voltar('Torneio', '', '#/torneios') + '<div class="conteudo"><p class="erro">Esse torneio ainda não foi divulgado.</p></div>';
   const cfg = torneioCfg(), eu = S.eu, minha = minhaInscricao(), abertas = torneioAberto(), editar = S.torEditar || !minha, cam = cfg.camisetas !== false;
   const lista = inscricoes(), porClasse = (c) => lista.filter((x) => x.classe === c).map((x) => porId(x.jogador)).filter(Boolean);
-  const datasInsc = cfg.insc_ini || cfg.insc_fim ? 'Inscrições ' + (cfg.insc_ini && cfg.insc_fim ? 'de ' + diaMes(cfg.insc_ini) + ' a ' + diaMes(cfg.insc_fim) : cfg.insc_ini ? 'a partir de ' + diaMes(cfg.insc_ini) : 'até ' + diaMes(cfg.insc_fim)) : '';
+  const datasInsc = SEM_DATA[TORNEIO] ? '' : cfg.insc_ini || cfg.insc_fim ? 'Inscrições ' + (cfg.insc_ini && cfg.insc_fim ? 'de ' + diaMes(cfg.insc_ini) + ' a ' + diaMes(cfg.insc_fim) : cfg.insc_ini ? 'a partir de ' + diaMes(cfg.insc_ini) : 'até ' + diaMes(cfg.insc_fim)) : '';
   const st = situacaoTorneio(TORNEIO);
   const topo = `<section class="card" style="position:relative;overflow:hidden;isolation:isolate;background:var(--noite);color:#fff;border:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 18px">
       ${cfg.foto_url ? `<img src="${esc(fotoTorneio(cfg))}" alt="Logo do ${esc(cfg.nome)}" style="width:170px;height:170px;object-fit:contain">` : `<img src="icones/logo.png" alt="" aria-hidden="true" style="position:absolute;left:50%;top:50%;width:260px;height:260px;transform:translate(-50%,-50%);opacity:.16;z-index:-1;pointer-events:none">${TROFEU(56)}`}
       <b class="cond" style="font-size:30px;line-height:1.1">${esc(cfg.nome)}</b>
       <span style="font-size:15px;color:rgba(255,255,255,.8)">Portal do Lago Open de Tênis · categorias ${esc(cfg.classes.join(', '))}</span>
-      ${cfg.data ? `<span style="font-size:14px;color:#fff">📅 ${esc(cfg.data)}</span>` : ''}
+      ${SEM_DATA[TORNEIO] || cfg.data ? `<span style="font-size:14px;color:#fff">📅 ${esc(SEM_DATA[TORNEIO] || cfg.data)}</span>` : ''}
       ${datasInsc ? `<span style="font-size:13px;color:rgba(255,255,255,.8)">${esc(datasInsc)}</span>` : ''}
       ${cfg.aberto ? '<span style="font-size:13px;color:var(--bola)">Aberto a moradores do Portal do Lago, mesmo fora do ranking</span>' : ''}
       <span class="tag${st.verm ? ' tag-pisca' : ''}" style="background:${st.verm ? 'var(--verm)' : 'var(--bola)'};color:${st.verm ? '#fff' : 'var(--noite)'};margin-top:6px">${esc(st.txt)}</span>
@@ -1947,7 +1949,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><button type="button" class="btn btn-linha" data-acao="testarCampeoes">🏆 Ver a festa dos campeões</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><button type="button" class="btn btn-linha" data-acao="testarCampeoes">🏆 Ver a festa dos campeões</button><button type="button" class="btn btn-linha" data-acao="testarDino">🦖 Ver o dino crescendo</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
@@ -2831,6 +2833,8 @@ const ACOES = {
   tempNao: () => { S.tempConfirma = true; render(); },
   tempTermo: () => { const T = anoRanking() + 1; pedirAceite(T, () => { toast('Aceite registrado. Você está no ranking ' + T + '!'); render(); }); },
   // prévia da festa dos campeões (só no seu aparelho, nada salvo): usa quem está na final como se fosse campeão
+  // prévia do dino de quem perde (nada salvo): 1, 2 e 4 derrotas seguidas
+  testarDino: () => janela('Dino', `<b class="cond" style="font-size:22px">O dino de quem perde</b>${[1, 2, 4].map((n) => `<div style="text-align:left;margin-top:8px"><small style="font-size:12px;font-weight:800;letter-spacing:1px">${n === 1 ? '1 DERROTA' : n + ' DERROTAS SEGUIDAS'}</small>${dino(n)}</div>`).join('')}<span class="dica" style="color:rgba(255,255,255,.75)">Quando a pessoa ganha, ele volta pro tamanho da 1ª derrota.</span><button class="btn btn-bola" type="button">Fechar</button>`),
   testarCampeoes: () => {
     const ano = anoFinals(), gs = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const id = final ? (final.sets ? vencedor(final) : final.jogador_a) : null; return id && porId(id) ? { g, ano, j: porId(id) } : null; }).filter(Boolean);
     if (!gs.length) { toast('Ainda não tem final montada pra mostrar.'); return; }

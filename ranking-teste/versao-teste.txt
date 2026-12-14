@@ -1,1 +1,1 @@
-20261214091554 Correção: app não abria (semAcento duplicado)
+20261214092155 Dino crescendo (prévia no Admin) + 10º torneio sem previsão de data
