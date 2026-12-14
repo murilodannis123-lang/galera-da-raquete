@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214092756';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092756';
-import { REGULAMENTO } from './regulamento.js?v=20261214092756';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092756';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092756';
+import * as M from './motor.js?v=20261214092914';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092914';
+import { REGULAMENTO } from './regulamento.js?v=20261214092914';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092914';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092914';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -706,7 +706,7 @@ function corpoDinoTeste() {
   return `<div class="resultado" style="flex-direction:column;align-items:stretch;gap:8px">
     <div style="min-width:0"><span class="tag" style="background:var(--bola);color:var(--noite)">PRÉVIA · SÓ VOCÊ VÊ</span>
       <b class="cond" style="display:block;margin-top:6px;font-size:20px;color:var(--verm)">Você perdeu, bracinho de dinossauro!</b>${dino(n)}
-      <div class="dica">${n === 1 ? '1 derrota' : n + ' derrotas seguidas'}</div></div>
+</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
       <button type="button" class="btn btn-linha" style="font-size:12px;padding:0 6px" data-acao="dinoMais">+1 derrota</button>
       <button type="button" class="btn btn-linha" style="font-size:12px;padding:0 6px" data-acao="dinoGanhou">Ganhou</button>
@@ -724,7 +724,7 @@ function derrotasSeguidas(id) {
 function dino(n) {
   const k = Math.min(1 + 0.4 * (Math.max(1, n) - 1), 3), w = Math.round(64 * k), h = Math.round(w * 35 / 48);
   return DINO.replace('<div class="dino-trilha" aria-hidden="true">', `<div class="dino-trilha" aria-hidden="true" style="--dw:${w}px;height:${h + 2}px">`).replace('width="48" height="35"', `width="${w}" height="${h}"`)
-    + (n > 1 ? `<small style="display:block;font-size:11px;font-weight:700;color:var(--verm)">${n} derrotas seguidas: o dino está crescendo… ganha o próximo pra ele voltar ao normal!</small>` : '');
+;
 }
 const DINO = `<div class="dino-trilha" aria-hidden="true"><span class="dino"><svg viewBox="0 0 64 46" width="48" height="35">
   <path d="M6 30c6 1 12-2 16-6l3 9c-6 2-13 1-19-3z" fill="#2E8B3E"/>
@@ -3447,6 +3447,13 @@ const umaVez = (chave) => { try { if (localStorage.getItem(chave)) return false;
 function mensagensFimDeAno() {
   if (!S.eu || S.eu.pendente) return;
   const hoje = new Date(), m = hoje.getMonth() + 1, d = hoje.getDate(), y = hoje.getFullYear(), nome = esc(S.eu.nome.split(' ')[0]);
+  // subiu de grupo pro ano que vem: boas-vindas ao grupo novo (uma vez por aparelho)
+  const T = proxTemporada(), sobe = mudancasGrupo(T)[S.eu.id];
+  if (sobe && umaVez('bemvindo-' + T + '-' + sobe + '-' + S.eu.id)) {
+    quandoLivre(() => janela('Bem-vindo ao Grupo ' + sobe, `<div class="niver-bolo" aria-hidden="true">🎾</div><small>RANKING ${T}</small><b class="cond" style="font-size:30px">Bem-vindo ao Grupo ${sobe}, ${nome}!</b>
+      <p>Você subiu de grupo! Em ${T} você joga no <b>Grupo ${sobe}</b>. Parabéns pela temporada e boa sorte na nova chave! 💪</p>
+      <button class="btn btn-bola" type="button">Bora! 🎾</button>`, 'fogos'), 1300);
+  }
   // Natal (24 e 25/12)
   if (m === 12 && (d === 24 || d === 25) && umaVez('natal-' + y)) {
     quandoLivre(() => janela('Feliz Natal', `<div class="niver-bolo" aria-hidden="true">🎄</div><small>FELIZ NATAL</small><b class="cond" style="font-size:28px">Feliz Natal, ${nome}!</b>
