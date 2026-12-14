@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261210151611';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210151611';
-import { REGULAMENTO } from './regulamento.js?v=20261210151611';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210151611';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210151611';
+import * as M from './motor.js?v=20261214090131';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214090131';
+import { REGULAMENTO } from './regulamento.js?v=20261214090131';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214090131';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214090131';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -658,7 +658,7 @@ function telaInicio() {
     } else {
       const venci = v === eu.id, k = new Date().getMonth() % 3;
       corpo = `<div class="resultado">
-        <div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:20px;color:${venci ? 'var(--verde)' : 'var(--verm)'}">${venci ? 'Parabéns, ' + esc(eu.nome) + '!' : 'Você perdeu, bracinho de dinossauro!'}</b>${venci ? '' : DINO}
+        <div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:20px;color:${venci ? 'var(--verde)' : 'var(--verm)'}">${venci ? 'Parabéns, ' + esc(eu.nome) + '!' : 'Você perdeu, bracinho de dinossauro!'}</b>${venci ? '' : dino(derrotasSeguidas(eu.id))}
         <div class="dica">${esc(venci ? FRASES_V[k] : FRASES_D[k])}</div>${venci && (S.curtidas[meu.id] || []).length ? `<div class="curtir" style="margin-top:6px"><span class="curtir-b on">${CORACAO} ${S.curtidas[meu.id].length}</span><small>curtiram sua vitória</small></div>` : ''}</div>
         ${gravadoPorOutro(meu) ? '' : `<a class="btn btn-linha" href="#/placar/${meu.id}" style="height:44px;padding:0 12px;font-size:13px">Corrigir</a>`}</div>`;
     }
@@ -695,7 +695,20 @@ function lembreteFechado() {
   try { return Date.now() - Number(localStorage.getItem('lembrete-senha') || 0) < 7 * 864e5; } catch (e) { return true; }
 }
 
-// dinossauro verde andando (desenho próprio) pra quem perdeu o jogo do mês
+// derrotas seguidas no ranking (do mês mais recente pra trás; para na 1ª vitória). WO dado conta como derrota
+function derrotasSeguidas(id) {
+  const meus = S.jogos.filter((g) => (g.jogador_a === id || g.jogador_b === id) && (g.sets || (g.wo_de && g.wo_status !== 'anulado')))
+    .sort((a, b) => (a.mes < b.mes ? 1 : a.mes > b.mes ? -1 : 0));
+  let n = 0;
+  for (const g of meus) { const v = g.wo_de ? (g.wo_de === g.jogador_a ? g.jogador_b : g.jogador_a) : vencedor(g); if (v === id) break; n++; }
+  return n;
+}
+// dinossauro verde andando (desenho próprio) pra quem perdeu: um pouco maior, e cresce a cada derrota seguida (até ganhar)
+function dino(n) {
+  const k = Math.min(1 + 0.4 * (Math.max(1, n) - 1), 3), w = Math.round(64 * k), h = Math.round(w * 35 / 48);
+  return DINO.replace('<div class="dino-trilha" aria-hidden="true">', `<div class="dino-trilha" aria-hidden="true" style="--dw:${w}px;height:${h + 2}px">`).replace('width="48" height="35"', `width="${w}" height="${h}"`)
+    + (n > 1 ? `<small style="display:block;font-size:11px;font-weight:700;color:var(--verm)">${n} derrotas seguidas: o dino está crescendo… ganha o próximo pra ele voltar ao normal!</small>` : '');
+}
 const DINO = `<div class="dino-trilha" aria-hidden="true"><span class="dino"><svg viewBox="0 0 64 46" width="48" height="35">
   <path d="M6 30c6 1 12-2 16-6l3 9c-6 2-13 1-19-3z" fill="#2E8B3E"/>
   <ellipse cx="30" cy="27" rx="13" ry="10" fill="#3DA94F"/>
@@ -906,7 +919,7 @@ function renderCarrossel(dir) {
   const corpo = s.tipo === 'campeao'
     ? `<a class="patro camp-slide" href="#/finals" data-acao="abaFin" data-v="campeoes" aria-label="${esc(s.j.nome)}, campeão do Finals ${s.ano}, grupo ${s.g}">
         <span class="cs-brilho" aria-hidden="true"></span><span class="cs-foto">${avatar(s.j, 96)}</span>
-        <span class="cs-tx"><small>CAMPEÃO · FINALS ${s.ano}</small><b class="cond">${esc(s.j.nome.trim().split(/\s+/)[0])}</b><em class="cond">${esc(s.j.nome.trim().split(/\s+/).slice(1).join(' ').toUpperCase())}${s.j.nome.trim().includes(' ') ? ' · ' : ''}GRUPO ${s.g}</em></span>
+        <span class="cs-tx"><small>PARABÉNS, CAMPEÃO! · FINALS ${s.ano}</small><b class="cond">${esc(s.j.nome.trim().split(/\s+/)[0])}</b><em class="cond">${esc(s.j.nome.trim().split(/\s+/).slice(1).join(' ').toUpperCase())}${s.j.nome.trim().includes(' ') ? ' · ' : ''}GRUPO ${s.g}</em></span>
         <span class="cs-taca" aria-hidden="true">${TROFEU(46)}</span>${'<i class="cs-c" aria-hidden="true"></i>'.repeat(10)}</a>`
     : s.tipo === 'contagem'
     ? (s.dias === 0 ? `<div class="patro contagem" role="img" aria-label="Amanhã começa o Ranking ${s.ano}"><span class="cont-t" style="text-align:center"><small>É AMANHÃ!</small><b class="cond" style="font-size:26px">Ranking ${s.ano} começa amanhã 🎾</b></span></div>`
@@ -1920,6 +1933,7 @@ function telaAdmin() {
     ${cardAvisarAprovados()}
     ${painelMes()}
     ${cardReabrir()}
+    ${cardPreviaTemporada()}
     ${cardTemporada()}
     ${adminProgramacao()}
     ${adminRegulamento()}
@@ -2480,10 +2494,37 @@ function cardTemporada() {
       ${semResp ? `<span class="erro" style="font-size:13px;color:#7A3E0A">${semResp} ainda não ${semResp === 1 ? 'respondeu e entra' : 'responderam e entram'} no ranking ${T}. Confira a lista "Ranking ${T} · quem continua".</span>` : ''}
       <div style="font-size:13px;line-height:1.6">${lista.slice(0, 3).map((j, i) => `${i + 1}º ${esc(j.nome)} → <b>${n - i} pts</b>`).join('<br>')}${n > 4 ? '<br>…' : ''}${n > 3 ? `<br>${n}º ${esc(lista[n - 1].nome)} → <b>1 pt</b>` : ''}</div>
       ${falta.length ? `<span class="erro" style="font-size:13px">Finals ${T - 1} ainda não encerrado no grupo ${falta.join(', ')}: encerre antes, senão o bônus não entra.</span>` : ''}
-      <span class="dica">Uma cópia dos pontos de agora fica guardada no banco.</span>
+      ${Object.keys(mudancasGrupo(T)).length ? `<span class="dica">Sobem de grupo agora: ${Object.entries(mudancasGrupo(T)).map(([id, g]) => `<b>${esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?')}</b> → ${g}`).join(', ')}.</span>` : ''}
+      <span class="dica">Uma cópia dos pontos e das posições de agora (Dynamics ${T - 1}) fica guardada no banco.</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="temporadaCancelar">Voltar</button><button class="btn btn-roxo" data-acao="temporada" data-v="${T}">Confirmar</button></div>`
       : `<button class="btn btn-roxo" data-acao="temporadaPedir">Iniciar temporada ${T}</button><span class="dica">Antes, confira as subidas e descidas de grupo (regra 5.3) em Jogadores. Depois é só abrir janeiro e gerar os confrontos.</span>`}
   </section>`;
+}
+// subidas de grupo pra temporada nova (regra 5.3): valem só quando a temporada começa, então o 2026 fica como terminou
+const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B', 'Caio Claro': 'A', 'Fernando Afonso': 'A' } };
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+function mudancasGrupo(T) {
+  const m = MUDANCAS_GRUPO[T] || {}, out = {};
+  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome) === semAcento(nome)); if (j && j.grupo !== g) out[j.id] = g; });
+  return out;
+}
+// prévia da temporada nova, sem salvar nada: grupos já com as subidas e os pontos de partida
+function cardPreviaTemporada() {
+  if (S.mesAtual) return '';
+  const T = proxTemporada();
+  if (Number(S.config.temporada) >= T) return '';
+  const nao = naoVaoTemporada(T), lista = listaGeral().filter((j) => !nao.has(j.id)), mud = mudancasGrupo(T);
+  const ini = M.iniciarTemporada(lista).map((j) => ({ ...j, g: mud[j.id] || j.grupo, sobe: !!mud[j.id], de: j.grupo }));
+  if (!S.admin.previa) return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Prévia do ranking ${T}</b>
+    <span class="dica">Mostra como o ${T} começa: grupos já com as subidas (${Object.keys(mud).length} ${Object.keys(mud).length === 1 ? 'jogador' : 'jogadores'}) e os pontos de partida. Nada é salvo. As subidas só valem quando você iniciar a temporada ${T}; até lá o ${T - 1} fica como terminou.</span>
+    <button class="btn btn-linha" data-acao="previaVer">Ver a prévia do ${T}</button></section>`;
+  const nome = (id) => esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?');
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px dashed var(--roxo)"><b class="cond" style="font-size:20px">Prévia do ranking ${T} (nada salvo)</b>
+    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc((S.jogadores.find((x) => x.id === id) || {}).grupo)} → ${g})`).join(', ')}.</div>` : ''}
+    ${['A', 'B', 'C'].map((g) => { const gs = ini.filter((j) => j.g === g).sort((a, b) => b.tp - a.tp); return `<div><b class="cond" style="font-size:17px">Grupo ${g} · ${gs.length}</b>
+      <ol style="margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.55">${gs.map((j) => `<li>${esc(j.nome)} <b>${j.tp} pts</b>${j.sobe ? ` <span class="tag" style="background:#E7F6EA;color:var(--verde)">↑ veio do ${esc(j.de)}</span>` : ''}</li>`).join('')}</ol></div>`; }).join('')}
+    <span class="dica">${nao.size} ${nao.size === 1 ? 'jogador disse' : 'jogadores disseram'} que não ${nao.size === 1 ? 'vai' : 'vão'} e já ficaram de fora. A posição de cada um no Dynamics ${T - 1} fica guardada no banco quando a temporada começa.</span>
+    <button class="btn btn-linha" data-acao="previaFechar">Fechar a prévia</button></section>`;
 }
 // quem disse que NÃO vai no ranking T (sai ao iniciar a temporada); quem não respondeu continua (a coordenação vai atrás)
 function naoVaoTemporada(T) {
@@ -2502,6 +2543,8 @@ async function iniciarTemporada(T) {
   const fora = new Set(saem.map((j) => j.id));
   await salvarPontos([...M.iniciarTemporada(lista), ...saem.map((j) => ({ ...j, tp: 0, vi: 0, de: 0, sp: 0, sc: 0, gp: 0, gc: 0, posicao: null }))],
     { extras: (j) => (fora.has(j.id) ? { ativo: false, standby: false } : { standby: false }) });
+  // subidas de grupo da temporada nova (MUDANCAS_GRUPO)
+  for (const [id, g] of Object.entries(mudancasGrupo(T))) { if (fora.has(id)) continue; const u = await sb.from('jogadores').update({ grupo: g }).eq('id', id); if (u.error) throw u.error; }
   r = await sb.from('config').delete().eq('chave', 'temporada'); if (r.error) throw r.error;
   r = await sb.from('config').insert({ chave: 'temporada', valor: T }); if (r.error) throw r.error;
 }
@@ -2779,6 +2822,8 @@ const ACOES = {
   backupBaixar: () => comTrava('Preparando o arquivo…', baixarBackup, 'Arquivo baixado.'),
   temporadaPedir: () => { S.admin.temporada = true; render(); },
   temporadaCancelar: () => { S.admin.temporada = false; render(); },
+  previaVer: () => { S.admin.previa = true; render(); },
+  previaFechar: () => { S.admin.previa = false; render(); },
   temporada: (el) => comTrava('Iniciando a temporada…', async () => { S.admin.temporada = false; await iniciarTemporada(Number(el.dataset.v)); }, 'Temporada ' + el.dataset.v + ' iniciada: pontos de partida lançados.'),
   reabrirPedir: (el) => { S.admin.reabrir = el.dataset.v; render(); },
   reabrirCancelar: () => { S.admin.reabrir = null; render(); },
