@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214092155';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092155';
-import { REGULAMENTO } from './regulamento.js?v=20261214092155';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092155';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092155';
+import * as M from './motor.js?v=20261214092705';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092705';
+import { REGULAMENTO } from './regulamento.js?v=20261214092705';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092705';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092705';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -679,7 +679,7 @@ function telaInicio() {
     ${vs}
     ${p && meu && meu.jogador_b ? `<div style="padding:0 14px 8px"><div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.75)"><span>Prazo: até ${p.texto}</span><b style="color:var(--bola)">${p.dias}</b></div>
       <div class="barra" aria-hidden="true"><i style="width:${p.pct}%"></i><svg style="left:${p.pct}%" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#D8F145" stroke="#1A0D33" stroke-width="1.5"/><path d="M3 4.5c4 1.5 6 3.5 6 5.5s-2 4-6 5.5M17 4.5c-4 1.5-6 3.5-6 5.5s2 4 6 5.5" fill="none" stroke="#1A0D33" stroke-width="1.5" stroke-linecap="round"/></svg></div></div>` : '<div style="height:8px"></div>'}
-    ${corpo || ''}
+    ${S.dinoTeste ? corpoDinoTeste() : corpo || ''}
   </section>
   ${cardFinals()}
   ${!eu.senha_trocada && !lembreteFechado() ? `<div class="lembrete" role="note"><a href="#/senha">🔒 Você ainda usa a senha inicial. <u>Trocar agora</u></a><button type="button" data-acao="fecharLembrete" aria-label="Fechar o lembrete">✕</button></div>` : ''}
@@ -695,6 +695,18 @@ function lembreteFechado() {
   try { return Date.now() - Number(localStorage.getItem('lembrete-senha') || 0) < 7 * 864e5; } catch (e) { return true; }
 }
 
+// prévia do dino na própria tela inicial (Admin › Ver o dino crescendo): só neste aparelho, nada salvo
+function corpoDinoTeste() {
+  const n = S.dinoTeste;
+  return `<div class="resultado" style="flex-direction:column;align-items:stretch;gap:8px">
+    <div style="min-width:0"><span class="tag" style="background:var(--bola);color:var(--noite)">PRÉVIA · SÓ VOCÊ VÊ</span>
+      <b class="cond" style="display:block;margin-top:6px;font-size:20px;color:var(--verm)">Você perdeu, bracinho de dinossauro!</b>${dino(n)}
+      <div class="dica">${n === 1 ? '1 derrota' : n + ' derrotas seguidas'}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <button type="button" class="btn btn-linha" style="font-size:12px;padding:0 6px" data-acao="dinoMais">+1 derrota</button>
+      <button type="button" class="btn btn-linha" style="font-size:12px;padding:0 6px" data-acao="dinoGanhou">Ganhou</button>
+      <button type="button" class="btn btn-linha" style="font-size:12px;padding:0 6px" data-acao="dinoSair">Sair</button></div></div>`;
+}
 // derrotas seguidas no ranking (do mês mais recente pra trás; para na 1ª vitória). WO dado conta como derrota
 function derrotasSeguidas(id) {
   const meus = S.jogos.filter((g) => (g.jogador_a === id || g.jogador_b === id) && vencedor(g))
@@ -716,6 +728,7 @@ const DINO = `<div class="dino-trilha" aria-hidden="true"><span class="dino"><sv
   <path d="M48 18h9" stroke="#1F5E2A" stroke-width="1.4" stroke-linecap="round"/>
   <circle cx="51" cy="11.5" r="1.6" fill="#10240F"/>
   <path d="M38 27l4 2" stroke="#2E8B3E" stroke-width="2.6" stroke-linecap="round"/>
+  <g class="dino-raq"><path d="M42 29l5 2.2" stroke="#8B5A2B" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="52.5" cy="33.6" rx="4.6" ry="6" transform="rotate(-62 52.5 33.6)" fill="#F4F1E8" fill-opacity=".35" stroke="#E5484D" stroke-width="1.6"/><path d="M48.6 31.6l7.8 4M50.2 29.6l4.8 7.8M52.4 29l2.6 8.6" stroke="#E5484D" stroke-width=".5" opacity=".8"/><circle cx="58.5" cy="27" r="1.9" fill="#D8F145" stroke="#9BB52A" stroke-width=".5"/></g>
   <path d="M24 19l2-3 2 3 2-3 2 3" stroke="#2E8B3E" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <g class="dino-p1"><path d="M26 34v8h4" stroke="#2E8B3E" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
   <g class="dino-p2"><path d="M34 34v8h4" stroke="#2E8B3E" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -2834,7 +2847,11 @@ const ACOES = {
   tempTermo: () => { const T = anoRanking() + 1; pedirAceite(T, () => { toast('Aceite registrado. Você está no ranking ' + T + '!'); render(); }); },
   // prévia da festa dos campeões (só no seu aparelho, nada salvo): usa quem está na final como se fosse campeão
   // prévia do dino de quem perde (nada salvo): 1, 2 e 4 derrotas seguidas
-  testarDino: () => janela('Dino', `<b class="cond" style="font-size:22px">O dino de quem perde</b>${[1, 2, 4].map((n) => `<div style="text-align:left;margin-top:8px"><small style="font-size:12px;font-weight:800;letter-spacing:1px">${n === 1 ? '1 DERROTA' : n + ' DERROTAS SEGUIDAS'}</small>${dino(n)}</div>`).join('')}<span class="dica" style="color:rgba(255,255,255,.75)">Quando a pessoa ganha, ele volta pro tamanho da 1ª derrota.</span><button class="btn btn-bola" type="button">Fechar</button>`),
+  dinoMais: () => { S.dinoTeste = Math.min((S.dinoTeste || 1) + 1, 8); render(); },
+  dinoGanhou: () => { S.dinoTeste = 1; toast('Ganhou! O dino voltou ao tamanho normal (na próxima derrota começa do 1).'); render(); },
+  dinoSair: () => { S.dinoTeste = 0; render(); },
+  testarDino: () => { S.dinoTeste = 1; location.hash = '#/'; render(); },
+  testarDinoJanela: () => janela('Dino', `<b class="cond" style="font-size:22px">O dino de quem perde</b>${[1, 2, 4].map((n) => `<div style="text-align:left;margin-top:8px"><small style="font-size:12px;font-weight:800;letter-spacing:1px">${n === 1 ? '1 DERROTA' : n + ' DERROTAS SEGUIDAS'}</small>${dino(n)}</div>`).join('')}<span class="dica" style="color:rgba(255,255,255,.75)">Quando a pessoa ganha, ele volta pro tamanho da 1ª derrota.</span><button class="btn btn-bola" type="button">Fechar</button>`),
   testarCampeoes: () => {
     const ano = anoFinals(), gs = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const id = final ? (final.sets ? vencedor(final) : final.jogador_a) : null; return id && porId(id) ? { g, ano, j: porId(id) } : null; }).filter(Boolean);
     if (!gs.length) { toast('Ainda não tem final montada pra mostrar.'); return; }
