@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214092914';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214092914';
-import { REGULAMENTO } from './regulamento.js?v=20261214092914';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214092914';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214092914';
+import * as M from './motor.js?v=20261214094109';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214094109';
+import { REGULAMENTO } from './regulamento.js?v=20261214094109';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214094109';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214094109';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -185,11 +185,6 @@ async function carregar() {
   S.jogadores = jg.data; S.meses = ms.data; S.avisos = av.data; S.patros = pt.data;
   S.config = Object.fromEntries(cf.data.map((c) => [c.chave, c.valor]));
   S.mesAtual = S.meses.find((m) => m.status === 'aberto') || null;
-  // versão de teste: mostra os grupos já com as subidas do ano que vem (só na tela, o banco não muda)
-  if (/\/ranking-teste\//.test(location.pathname)) {
-    const mud = mudancasGrupo(proxTemporada());
-    S.jogadores.forEach((j) => { if (mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = mud[j.id]; } });
-  }
   S.jogosPorMes = {};
   S.eu = S.jogadores.find((j) => j.user_id === S.uid) || null;
   const [jogos, meus, niver, emails, backups] = await Promise.all([S.mesAtual ? jogosDoMes(S.mesAtual.id) : [], S.eu ? rpcLista('meus_dados') : [], S.eu ? rpcLista('aniversariantes_hoje') : [], S.eu && S.eu.admin ? rpcLista('admin_emails') : [], S.eu && S.eu.admin ? rpcLista('lista_backups').catch(() => []) : []]);
@@ -199,7 +194,12 @@ async function carregar() {
   S.cobrancas = cb.error ? [] : cb.data; S.pagamentos = pg.error ? [] : pg.data;
   S.fresp = fr.error ? null : fr.data;   // null = tabela ainda não existe: a pergunta não aparece
   S.tresp = tr.error ? null : tr.data;
-  S.aceites = at.error ? null : at.data;   // aceite da política/termos por temporada (null = ainda não ativado no banco)
+  S.aceites = at.error ? null : at.data;
+  // versão de teste: mostra os grupos já como ficam no ano que vem (só na tela, o banco não muda)
+  if (/\/ranking-teste\//.test(location.pathname)) {
+    const { mud } = planoTemporada(proxTemporada());
+    S.jogadores.forEach((j) => { if (mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = mud[j.id]; } });
+  }   // aceite da política/termos por temporada (null = ainda não ativado no banco)
   S.tinsc = ti.error ? null : ti.data;   // inscrições dos torneios (null = ainda não ativado no banco)   // respostas "vou continuar no ranking do ano que vem" (null = ainda não ativado no banco)
   aquecerFotos();
   S.jogos = jogos;
@@ -2522,26 +2522,44 @@ function cardTemporada() {
 }
 // subidas de grupo pra temporada nova (regra 5.3): valem só quando a temporada começa, então o 2026 fica como terminou
 const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B', 'Caio Claro': 'A', 'Fernando Afonso': 'A' } };
-function mudancasGrupo(T) {
+// regra 5.3: quem sobe entra nas últimas posições do grupo novo; quem desce, nas primeiras do grupo de baixo
+const REBAIXA = 0;   // quantos descem de cada grupo (A→B e B→C). 0 = rebaixamentos pausados pela coordenação (14/12/2026); o 5.3 manda 2
+const grupoDe = (j) => j.grupoOrig || j.grupo;
+function subidasGrupo(T) {
   const m = MUDANCAS_GRUPO[T] || {}, out = {};
-  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome).trim() === semAcento(nome).trim()); if (j && (j.grupoOrig || j.grupo) !== g) out[j.id] = g; });
+  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome).trim() === semAcento(nome).trim()); if (j && grupoDe(j) !== g) out[j.id] = g; });
   return out;
+}
+const mudancasGrupo = (T) => planoTemporada(T).mud;
+// como a temporada T começa: quem fica, quem sobe, quem desce e a ordem (que vira os pontos de partida, N pro 1º ... 1 pro último)
+function planoTemporada(T) {
+  const nao = naoVaoTemporada(T), lista = listaGeral().filter((j) => !nao.has(j.id)), sobe = subidasGrupo(T), desce = {};
+  if (REBAIXA > 0) [['A', 'B'], ['B', 'C']].forEach(([g, abaixo]) => { lista.filter((j) => grupoDe(j) === g && !sobe[j.id]).slice(-REBAIXA).forEach((j) => { desce[j.id] = abaixo; }); });
+  const mud = { ...desce, ...sobe }, gNovo = (j) => mud[j.id] || grupoDe(j);
+  const ordem = lista.filter((j) => !mud[j.id]);
+  for (const g of ['A', 'B', 'C']) {
+    const descendo = lista.filter((j) => desce[j.id] === g), subindo = lista.filter((j) => sobe[j.id] === g);
+    if (descendo.length) { const i = ordem.findIndex((j) => gNovo(j) === g); ordem.splice(i < 0 ? ordem.length : i, 0, ...descendo); }
+    if (subindo.length) { const i = ordem.map(gNovo).lastIndexOf(g); ordem.splice(i < 0 ? ordem.length : i + 1, 0, ...subindo); }
+  }
+  return { ordem, sobe, desce, mud, nao, gNovo };
 }
 // prévia da temporada nova, sem salvar nada: grupos já com as subidas e os pontos de partida
 function cardPreviaTemporada() {
   if (S.mesAtual) return '';
   const T = proxTemporada();
   if (Number(S.config.temporada) >= T) return '';
-  const nao = naoVaoTemporada(T), lista = listaGeral().filter((j) => !nao.has(j.id)), mud = mudancasGrupo(T);
-  const ini = M.iniciarTemporada(lista).map((j) => ({ ...j, g: mud[j.id] || j.grupo, sobe: !!mud[j.id], de: j.grupoOrig || j.grupo }));
+  const P = planoTemporada(T), nao = P.nao, mud = P.sobe;
+  const ini = M.iniciarTemporada(P.ordem).map((j) => ({ ...j, g: P.gNovo(j), sobe: !!P.sobe[j.id], desce: !!P.desce[j.id], de: grupoDe(j) }));
   if (!S.admin.previa) return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Prévia do ranking ${T}</b>
     <span class="dica">Mostra como o ${T} começa: grupos já com as subidas (${Object.keys(mud).length} ${Object.keys(mud).length === 1 ? 'jogador' : 'jogadores'}) e os pontos de partida. Nada é salvo. As subidas só valem quando você iniciar a temporada ${T}; até lá o ${T - 1} fica como terminou.</span>
     <button class="btn btn-linha" data-acao="previaVer">Ver a prévia do ${T}</button></section>`;
   const nome = (id) => esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?');
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px dashed var(--roxo)"><b class="cond" style="font-size:20px">Prévia do ranking ${T} (nada salvo)</b>
-    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc(((x) => x.grupoOrig || x.grupo)(S.jogadores.find((x) => x.id === id) || {}))} → ${g})`).join(', ')}.</div>` : ''}
+    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc(grupoDe(S.jogadores.find((x) => x.id === id) || {}))} → ${g})`).join(', ')}. Entram nas últimas posições do grupo novo (regra 5.3).</div>` : ''}
+    <div class="dica">${REBAIXA ? `Descem: ${Object.entries(P.desce).map(([id, g]) => `<b>${nome(id)}</b> (→ ${g})`).join(', ') || 'ninguém'}. Entram nas primeiras posições do grupo de baixo.` : 'Rebaixamentos pausados: ninguém desce por enquanto.'}</div>
     ${['A', 'B', 'C'].map((g) => { const gs = ini.filter((j) => j.g === g).sort((a, b) => b.tp - a.tp); return `<div><b class="cond" style="font-size:17px">Grupo ${g} · ${gs.length}</b>
-      <ol style="margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.55">${gs.map((j) => `<li>${esc(j.nome)} <b>${j.tp} pts</b>${j.sobe ? ` <span class="tag" style="background:#E7F6EA;color:var(--verde)">↑ veio do ${esc(j.de)}</span>` : ''}</li>`).join('')}</ol></div>`; }).join('')}
+      <ol style="margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.55">${gs.map((j) => `<li>${esc(j.nome)} <b>${j.tp} pts</b>${j.sobe ? ` <span class="tag" style="background:#E7F6EA;color:var(--verde)">↑ veio do ${esc(j.de)}</span>` : ''}${j.desce ? ` <span class="tag" style="background:#FDECEC;color:var(--verm)">↓ veio do ${esc(j.de)}</span>` : ''}</li>`).join('')}</ol></div>`; }).join('')}
     <span class="dica">${nao.size} ${nao.size === 1 ? 'jogador disse' : 'jogadores disseram'} que não ${nao.size === 1 ? 'vai' : 'vão'} e já ficaram de fora. A posição de cada um no Dynamics ${T - 1} fica guardada no banco quando a temporada começa.</span>
     <button class="btn btn-linha" data-acao="previaFechar">Fechar a prévia</button></section>`;
 }
@@ -2554,7 +2572,7 @@ async function iniciarTemporada(T) {
   await backup('antes da temporada ' + T);
   const todos = listaGeral(), nao = naoVaoTemporada(T);
   // quem disse que não vai sai do ranking; o resto (confirmou ou ainda não respondeu) começa a temporada
-  const lista = todos.filter((j) => !nao.has(j.id)), saem = todos.filter((j) => nao.has(j.id));
+  const P = planoTemporada(T), lista = P.ordem, saem = todos.filter((j) => nao.has(j.id));
   if (!lista.length) throw new Error('Ninguém no ranking ' + T + '.');
   const copia = todos.map(({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao }) => ({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao }));
   let r = await sb.from('config').delete().eq('chave', 'backup_temporada_' + (T - 1)); if (r.error) throw r.error;
@@ -2563,7 +2581,7 @@ async function iniciarTemporada(T) {
   await salvarPontos([...M.iniciarTemporada(lista), ...saem.map((j) => ({ ...j, tp: 0, vi: 0, de: 0, sp: 0, sc: 0, gp: 0, gc: 0, posicao: null }))],
     { extras: (j) => (fora.has(j.id) ? { ativo: false, standby: false } : { standby: false }) });
   // subidas de grupo da temporada nova (MUDANCAS_GRUPO)
-  for (const [id, g] of Object.entries(mudancasGrupo(T))) { if (fora.has(id)) continue; const u = await sb.from('jogadores').update({ grupo: g }).eq('id', id); if (u.error) throw u.error; }
+  for (const [id, g] of Object.entries(P.mud)) { if (fora.has(id)) continue; const u = await sb.from('jogadores').update({ grupo: g }).eq('id', id); if (u.error) throw u.error; }
   r = await sb.from('config').delete().eq('chave', 'temporada'); if (r.error) throw r.error;
   r = await sb.from('config').insert({ chave: 'temporada', valor: T }); if (r.error) throw r.error;
 }
@@ -3448,7 +3466,7 @@ function mensagensFimDeAno() {
   if (!S.eu || S.eu.pendente) return;
   const hoje = new Date(), m = hoje.getMonth() + 1, d = hoje.getDate(), y = hoje.getFullYear(), nome = esc(S.eu.nome.split(' ')[0]);
   // subiu de grupo pro ano que vem: boas-vindas ao grupo novo (uma vez por aparelho)
-  const T = proxTemporada(), sobe = mudancasGrupo(T)[S.eu.id];
+  const T = proxTemporada(), sobe = subidasGrupo(T)[S.eu.id];
   if (sobe && umaVez('bemvindo-' + T + '-' + sobe + '-' + S.eu.id)) {
     quandoLivre(() => janela('Bem-vindo ao Grupo ' + sobe, `<div class="niver-bolo" aria-hidden="true">🎾</div><small>RANKING ${T}</small><b class="cond" style="font-size:30px">Bem-vindo ao Grupo ${sobe}, ${nome}!</b>
       <p>Você subiu de grupo! Em ${T} você joga no <b>Grupo ${sobe}</b>. Parabéns pela temporada e boa sorte na nova chave! 💪</p>
