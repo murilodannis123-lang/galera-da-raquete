@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261210150410';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261210150410';
-import { REGULAMENTO } from './regulamento.js?v=20261210150410';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261210150410';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261210150410';
+import * as M from './motor.js?v=20261214090131';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214090131';
+import { REGULAMENTO } from './regulamento.js?v=20261214090131';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214090131';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214090131';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -658,7 +658,7 @@ function telaInicio() {
     } else {
       const venci = v === eu.id, k = new Date().getMonth() % 3;
       corpo = `<div class="resultado">
-        <div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:20px;color:${venci ? 'var(--verde)' : 'var(--verm)'}">${venci ? 'Parabéns, ' + esc(eu.nome) + '!' : 'Você perdeu, bracinho de dinossauro!'}</b>${venci ? '' : DINO}
+        <div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:20px;color:${venci ? 'var(--verde)' : 'var(--verm)'}">${venci ? 'Parabéns, ' + esc(eu.nome) + '!' : 'Você perdeu, bracinho de dinossauro!'}</b>${venci ? '' : dino(derrotasSeguidas(eu.id))}
         <div class="dica">${esc(venci ? FRASES_V[k] : FRASES_D[k])}</div>${venci && (S.curtidas[meu.id] || []).length ? `<div class="curtir" style="margin-top:6px"><span class="curtir-b on">${CORACAO} ${S.curtidas[meu.id].length}</span><small>curtiram sua vitória</small></div>` : ''}</div>
         ${gravadoPorOutro(meu) ? '' : `<a class="btn btn-linha" href="#/placar/${meu.id}" style="height:44px;padding:0 12px;font-size:13px">Corrigir</a>`}</div>`;
     }
@@ -695,7 +695,20 @@ function lembreteFechado() {
   try { return Date.now() - Number(localStorage.getItem('lembrete-senha') || 0) < 7 * 864e5; } catch (e) { return true; }
 }
 
-// dinossauro verde andando (desenho próprio) pra quem perdeu o jogo do mês
+// derrotas seguidas no ranking (do mês mais recente pra trás; para na 1ª vitória). WO dado conta como derrota
+function derrotasSeguidas(id) {
+  const meus = S.jogos.filter((g) => (g.jogador_a === id || g.jogador_b === id) && (g.sets || (g.wo_de && g.wo_status !== 'anulado')))
+    .sort((a, b) => (a.mes < b.mes ? 1 : a.mes > b.mes ? -1 : 0));
+  let n = 0;
+  for (const g of meus) { const v = g.wo_de ? (g.wo_de === g.jogador_a ? g.jogador_b : g.jogador_a) : vencedor(g); if (v === id) break; n++; }
+  return n;
+}
+// dinossauro verde andando (desenho próprio) pra quem perdeu: um pouco maior, e cresce a cada derrota seguida (até ganhar)
+function dino(n) {
+  const k = Math.min(1 + 0.4 * (Math.max(1, n) - 1), 3), w = Math.round(64 * k), h = Math.round(w * 35 / 48);
+  return DINO.replace('<div class="dino-trilha" aria-hidden="true">', `<div class="dino-trilha" aria-hidden="true" style="--dw:${w}px;height:${h + 2}px">`).replace('width="48" height="35"', `width="${w}" height="${h}"`)
+    + (n > 1 ? `<small style="display:block;font-size:11px;font-weight:700;color:var(--verm)">${n} derrotas seguidas: o dino está crescendo… ganha o próximo pra ele voltar ao normal!</small>` : '');
+}
 const DINO = `<div class="dino-trilha" aria-hidden="true"><span class="dino"><svg viewBox="0 0 64 46" width="48" height="35">
   <path d="M6 30c6 1 12-2 16-6l3 9c-6 2-13 1-19-3z" fill="#2E8B3E"/>
   <ellipse cx="30" cy="27" rx="13" ry="10" fill="#3DA94F"/>
@@ -824,8 +837,11 @@ function slides() {
   const festa = hojeISO() <= FESTA_DIA, reta = hojeISO() >= FESTA_ATE;
   const mix = festa ? [{ tipo: 'festa' }, { tipo: 'anuncie' }] : [{ tipo: 'anuncie' }];
   const cont = contagemRanking(); if (cont) mix.unshift({ tipo: 'contagem', ...cont });
-  let vez = 0;
-  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push({ tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
+  // campeões do Finals: abrem o carrossel e voltam no lugar do Anuncie (um campeão de cada vez)
+  const camps = campeoesFinals().map((x) => ({ tipo: 'campeao', ...x }));
+  if (camps.length) mix.unshift(...camps);
+  let vez = 0, vc = 0;
+  out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push(camps.length ? camps[vc++ % camps.length] : { tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
   const nv = patroNovo();
   if (nv) {   // semana do patrocinador novo: abre o carrossel e volta a cada 3 slides
     const resto = mix.filter((x) => !(x.tipo === 'p' && x.id === nv.id)), novo = { tipo: 'p', ...nv }, com = [];
@@ -900,7 +916,12 @@ function renderCarrossel(dir) {
   const sl = slides(); if (!sl.length) { el.innerHTML = ''; return; }
   const i = ((S.slide % sl.length) + sl.length) % sl.length, s = sl[i];
   const linkAnuncio = zap(S.config.anuncie || S.config.fale_conosco || '5519997781210', 'Olá! Quero anunciar no app da Galera da Raquete.');
-  const corpo = s.tipo === 'contagem'
+  const corpo = s.tipo === 'campeao'
+    ? `<a class="patro camp-slide" href="#/finals" data-acao="abaFin" data-v="campeoes" aria-label="${esc(s.j.nome)}, campeão do Finals ${s.ano}, grupo ${s.g}">
+        <span class="cs-brilho" aria-hidden="true"></span><span class="cs-foto">${avatar(s.j, 96)}</span>
+        <span class="cs-tx"><small>PARABÉNS, CAMPEÃO! · FINALS ${s.ano}</small><b class="cond">${esc(s.j.nome.trim().split(/\s+/)[0])}</b><em class="cond">${esc(s.j.nome.trim().split(/\s+/).slice(1).join(' ').toUpperCase())}${s.j.nome.trim().includes(' ') ? ' · ' : ''}GRUPO ${s.g}</em></span>
+        <span class="cs-taca" aria-hidden="true">${TROFEU(46)}</span>${'<i class="cs-c" aria-hidden="true"></i>'.repeat(10)}</a>`
+    : s.tipo === 'contagem'
     ? (s.dias === 0 ? `<div class="patro contagem" role="img" aria-label="Amanhã começa o Ranking ${s.ano}"><span class="cont-t" style="text-align:center"><small>É AMANHÃ!</small><b class="cond" style="font-size:26px">Ranking ${s.ano} começa amanhã 🎾</b></span></div>`
       : `<div class="patro contagem" role="img" aria-label="Faltam ${s.dias} dias pro Ranking ${s.ano}"><span class="cont-n cond">${s.dias}</span><span class="cont-t"><small>${s.dias === 1 ? 'FALTA' : 'FALTAM'}</small><b class="cond">${s.dias === 1 ? 'dia' : 'dias'} pro Ranking ${s.ano}</b></span></div>`)
     : s.tipo === 'festa'
@@ -1912,6 +1933,7 @@ function telaAdmin() {
     ${cardAvisarAprovados()}
     ${painelMes()}
     ${cardReabrir()}
+    ${cardPreviaTemporada()}
     ${cardTemporada()}
     ${adminProgramacao()}
     ${adminRegulamento()}
@@ -1925,7 +1947,7 @@ function telaAdmin() {
     ${adminRespostasFinals()}
     ${adminFinals()}
     ${adminTorneios()}
-    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
+    <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Testar o botão do ranking ${anoRanking() + 1}</b><span class="dica">Toca o som e os fogos do "SIM, VAMOS!!!!" sem salvar nada. O botão de verdade aparece pra todo mundo ${INICIO_PERGUNTA[anoRanking()] ? 'a partir de ' + ddmmData(diaPergunta(anoRanking())) : 'quando o Finals acabar (ou em ' + ddmmData(diaPergunta(anoRanking())) + ')'}.</span><button type="button" class="btn btn-bola btn-vamos" data-acao="testarVamos">SIM, VAMOS!!!!</button><button type="button" class="btn btn-linha" data-acao="testarAceite">Ver a tela de aceite (LGPD)</button><button type="button" class="btn btn-linha" data-acao="testarCampeoes">🏆 Ver a festa dos campeões</button><span class="dica">Na hora de verdade, quem tocar em SIM, VAMOS!!!! passa antes por essa tela. O aceite fica registrado no Admin, com o nome do responsável quando o jogador for menor de 18 anos.</span></section>
     <form class="card" data-form="novoJogador" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Cadastrar jogador</b><span class="dica">Regra 5.1: a coordenação define grupo e posição dentro do grupo. Ele entra com a mesma linha de quem está hoje nessa posição do grupo e essa pessoa desce uma. Em branco = último do grupo.</span>
       <label class="rot">Nome<input class="campo" name="nome" required maxlength="40"></label>
       <label class="rot">E-mail (é o login dele)<input class="campo" name="email" type="email" required></label>
@@ -2472,10 +2494,37 @@ function cardTemporada() {
       ${semResp ? `<span class="erro" style="font-size:13px;color:#7A3E0A">${semResp} ainda não ${semResp === 1 ? 'respondeu e entra' : 'responderam e entram'} no ranking ${T}. Confira a lista "Ranking ${T} · quem continua".</span>` : ''}
       <div style="font-size:13px;line-height:1.6">${lista.slice(0, 3).map((j, i) => `${i + 1}º ${esc(j.nome)} → <b>${n - i} pts</b>`).join('<br>')}${n > 4 ? '<br>…' : ''}${n > 3 ? `<br>${n}º ${esc(lista[n - 1].nome)} → <b>1 pt</b>` : ''}</div>
       ${falta.length ? `<span class="erro" style="font-size:13px">Finals ${T - 1} ainda não encerrado no grupo ${falta.join(', ')}: encerre antes, senão o bônus não entra.</span>` : ''}
-      <span class="dica">Uma cópia dos pontos de agora fica guardada no banco.</span>
+      ${Object.keys(mudancasGrupo(T)).length ? `<span class="dica">Sobem de grupo agora: ${Object.entries(mudancasGrupo(T)).map(([id, g]) => `<b>${esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?')}</b> → ${g}`).join(', ')}.</span>` : ''}
+      <span class="dica">Uma cópia dos pontos e das posições de agora (Dynamics ${T - 1}) fica guardada no banco.</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="temporadaCancelar">Voltar</button><button class="btn btn-roxo" data-acao="temporada" data-v="${T}">Confirmar</button></div>`
       : `<button class="btn btn-roxo" data-acao="temporadaPedir">Iniciar temporada ${T}</button><span class="dica">Antes, confira as subidas e descidas de grupo (regra 5.3) em Jogadores. Depois é só abrir janeiro e gerar os confrontos.</span>`}
   </section>`;
+}
+// subidas de grupo pra temporada nova (regra 5.3): valem só quando a temporada começa, então o 2026 fica como terminou
+const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B', 'Caio Claro': 'A', 'Fernando Afonso': 'A' } };
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+function mudancasGrupo(T) {
+  const m = MUDANCAS_GRUPO[T] || {}, out = {};
+  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome) === semAcento(nome)); if (j && j.grupo !== g) out[j.id] = g; });
+  return out;
+}
+// prévia da temporada nova, sem salvar nada: grupos já com as subidas e os pontos de partida
+function cardPreviaTemporada() {
+  if (S.mesAtual) return '';
+  const T = proxTemporada();
+  if (Number(S.config.temporada) >= T) return '';
+  const nao = naoVaoTemporada(T), lista = listaGeral().filter((j) => !nao.has(j.id)), mud = mudancasGrupo(T);
+  const ini = M.iniciarTemporada(lista).map((j) => ({ ...j, g: mud[j.id] || j.grupo, sobe: !!mud[j.id], de: j.grupo }));
+  if (!S.admin.previa) return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Prévia do ranking ${T}</b>
+    <span class="dica">Mostra como o ${T} começa: grupos já com as subidas (${Object.keys(mud).length} ${Object.keys(mud).length === 1 ? 'jogador' : 'jogadores'}) e os pontos de partida. Nada é salvo. As subidas só valem quando você iniciar a temporada ${T}; até lá o ${T - 1} fica como terminou.</span>
+    <button class="btn btn-linha" data-acao="previaVer">Ver a prévia do ${T}</button></section>`;
+  const nome = (id) => esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?');
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px dashed var(--roxo)"><b class="cond" style="font-size:20px">Prévia do ranking ${T} (nada salvo)</b>
+    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc((S.jogadores.find((x) => x.id === id) || {}).grupo)} → ${g})`).join(', ')}.</div>` : ''}
+    ${['A', 'B', 'C'].map((g) => { const gs = ini.filter((j) => j.g === g).sort((a, b) => b.tp - a.tp); return `<div><b class="cond" style="font-size:17px">Grupo ${g} · ${gs.length}</b>
+      <ol style="margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.55">${gs.map((j) => `<li>${esc(j.nome)} <b>${j.tp} pts</b>${j.sobe ? ` <span class="tag" style="background:#E7F6EA;color:var(--verde)">↑ veio do ${esc(j.de)}</span>` : ''}</li>`).join('')}</ol></div>`; }).join('')}
+    <span class="dica">${nao.size} ${nao.size === 1 ? 'jogador disse' : 'jogadores disseram'} que não ${nao.size === 1 ? 'vai' : 'vão'} e já ficaram de fora. A posição de cada um no Dynamics ${T - 1} fica guardada no banco quando a temporada começa.</span>
+    <button class="btn btn-linha" data-acao="previaFechar">Fechar a prévia</button></section>`;
 }
 // quem disse que NÃO vai no ranking T (sai ao iniciar a temporada); quem não respondeu continua (a coordenação vai atrás)
 function naoVaoTemporada(T) {
@@ -2494,6 +2543,8 @@ async function iniciarTemporada(T) {
   const fora = new Set(saem.map((j) => j.id));
   await salvarPontos([...M.iniciarTemporada(lista), ...saem.map((j) => ({ ...j, tp: 0, vi: 0, de: 0, sp: 0, sc: 0, gp: 0, gc: 0, posicao: null }))],
     { extras: (j) => (fora.has(j.id) ? { ativo: false, standby: false } : { standby: false }) });
+  // subidas de grupo da temporada nova (MUDANCAS_GRUPO)
+  for (const [id, g] of Object.entries(mudancasGrupo(T))) { if (fora.has(id)) continue; const u = await sb.from('jogadores').update({ grupo: g }).eq('id', id); if (u.error) throw u.error; }
   r = await sb.from('config').delete().eq('chave', 'temporada'); if (r.error) throw r.error;
   r = await sb.from('config').insert({ chave: 'temporada', valor: T }); if (r.error) throw r.error;
 }
@@ -2771,6 +2822,8 @@ const ACOES = {
   backupBaixar: () => comTrava('Preparando o arquivo…', baixarBackup, 'Arquivo baixado.'),
   temporadaPedir: () => { S.admin.temporada = true; render(); },
   temporadaCancelar: () => { S.admin.temporada = false; render(); },
+  previaVer: () => { S.admin.previa = true; render(); },
+  previaFechar: () => { S.admin.previa = false; render(); },
   temporada: (el) => comTrava('Iniciando a temporada…', async () => { S.admin.temporada = false; await iniciarTemporada(Number(el.dataset.v)); }, 'Temporada ' + el.dataset.v + ' iniciada: pontos de partida lançados.'),
   reabrirPedir: (el) => { S.admin.reabrir = el.dataset.v; render(); },
   reabrirCancelar: () => { S.admin.reabrir = null; render(); },
@@ -2778,6 +2831,13 @@ const ACOES = {
   finNaoVou: () => { S.finConfirma = true; render(); },
   tempNao: () => { S.tempConfirma = true; render(); },
   tempTermo: () => { const T = anoRanking() + 1; pedirAceite(T, () => { toast('Aceite registrado. Você está no ranking ' + T + '!'); render(); }); },
+  // prévia da festa dos campeões (só no seu aparelho, nada salvo): usa quem está na final como se fosse campeão
+  testarCampeoes: () => {
+    const ano = anoFinals(), gs = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const id = final ? (final.sets ? vencedor(final) : final.jogador_a) : null; return id && porId(id) ? { g, ano, j: porId(id) } : null; }).filter(Boolean);
+    if (!gs.length) { toast('Ainda não tem final montada pra mostrar.'); return; }
+    S.camTeste = gs; location.hash = '#/'; S.slide = 0;
+    setTimeout(() => { fogosCampeoes(); janela('Campeões ' + ano, `<span class="cj-taca" aria-hidden="true" style="position:static">${TROFEU(44)}</span><small>CAMPEÕES DO FINALS ${ano}</small>${fotosCampeoes({ ano, grupos: gs, geral: listaGeral()[0] || null })}<button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos'); toast('Prévia: os nomes são só exemplo. O carrossel mostra os campeões até você fechar o app.'); }, 500);
+  },
   testarVamos: () => { tocarVamos(); fogos(''); toast('VAMOS!!!! (teste: nada foi salvo)'); },
   testarAceite: () => pedirAceite(anoRanking() + 1, () => {}, true),
   torEditar: (el) => { S.torEditar = el.dataset.v === '1'; render(); },
@@ -3313,12 +3373,26 @@ function fogos(texto) {
 }
 
 // ---------- fim de ano: campeões, Natal, Ano Novo e contagem pro próximo ranking ----------
-// campeões aparecem depois do dia da final, com o Finals encerrado nos 3 grupos, até começar o 1º mês da temporada nova
+// campeão de cada grupo do Finals, assim que a final do grupo tem placar (até começar o 1º mês da temporada nova)
+function campeoesFinals() {
+  const ano = anoFinals();
+  if (S.camTeste) return S.camTeste;   // prévia do Admin (só neste aparelho, até fechar o app)
+  if (!S.finals.some((f) => f.ano === ano) || S.meses.some((m) => m.id > ano + '-12')) return [];
+  return ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null; return v ? { g, ano, j: porId(v) } : null; }).filter((x) => x && x.j);
+}
+// campeões do ano: aparecem quando as 3 finais têm placar, até começar o 1º mês da temporada nova
 function campeoes() {
-  const ano = anoFinals(), fzs = ['A', 'B', 'C'].map((g) => S.finals.find((f) => f.ano === ano && f.grupo === g));
-  if (fzs.some((f) => !f || f.fase !== 'encerrado') || new Date() < fimFinals(ano) || S.meses.some((m) => m.id > ano + '-12')) return null;
-  const grupos = ['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); return { g, j: final && final.sets ? porId(vencedor(final)) : null }; }).filter((x) => x.j);
+  const ano = anoFinals(), grupos = campeoesFinals();
+  if (grupos.length < 3) return null;
   return { ano, grupos, geral: listaGeral()[0] || null };
+}
+// fogos em sequência (3 rajadas), pra festa dos campeões
+// (a janela já solta a 1ª rajada; aqui vêm mais duas)
+function fogosCampeoes() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; setTimeout(() => fogos(''), 1700); setTimeout(() => fogos(''), 3400); }
+// janela dos campeões: as fotos grandes de cada campeão
+function fotosCampeoes(c) {
+  return `<div class="cj-fotos">${c.grupos.map((x) => `<div class="cj-f">${avatar(x.j, 76)}<small>GRUPO ${x.g}</small><b class="cond">${esc(x.j.nome.trim().split(/\s+/)[0])}</b></div>`).join('')}</div>
+    ${c.geral ? `<div class="camp-l"><span>Ranking ${c.ano} · Dynamics</span><b>${esc(c.geral.nome)}</b></div>` : ''}`;
 }
 function cardCampeoes(c) {
   const linha = (rot, j) => j ? `<div class="camp-l"><span>${rot}</span><b>${esc(j.nome)}</b></div>` : '';
@@ -3365,14 +3439,14 @@ function mensagensFimDeAno() {
   const c = campeoes();
   if (c && umaVez('campeoes-' + c.ano + '-' + S.eu.id)) {
     const meus = [c.geral && c.geral.id === S.eu.id ? 'do Ranking ' + c.ano + ' (Dynamics)' : null, ...c.grupos.filter((x) => x.j.id === S.eu.id).map((x) => 'do Finals ' + c.ano + ' · Grupo ' + x.g)].filter(Boolean);
-    quandoLivre(() => (meus.length
-      ? janela('Você é campeão', `<div class="niver-bolo" aria-hidden="true">🏆</div><small>CAMPEÃO ${c.ano}</small><b class="cond" style="font-size:26px">Parabéns, ${nome}!</b>
+    quandoLivre(() => { fogosCampeoes(); return meus.length
+      ? janela('Você é campeão', `<div class="cj-eu">${avatar(S.eu, 128)}<span class="cj-taca" aria-hidden="true">${TROFEU(40)}</span></div><small>CAMPEÃO ${c.ano}</small><b class="cond" style="font-size:26px">Parabéns, ${nome}!</b>
         <span style="font-size:15px;font-weight:700;color:var(--bola)">Campeão ${meus.join(' e ')}</span>
         <p>Parabéns pelo seu esforço e garra, valeu a pena! Bora para o próximo ano de novos desafios. 🎾</p>
         <button class="btn btn-bola" type="button">Valeu, galera!</button>`, 'fogos')
-      : janela('Campeões ' + c.ano, `<div class="niver-bolo" aria-hidden="true">🏆</div><small>CAMPEÕES ${c.ano}</small>
-        ${cardCampeoes(c).replace('class="campeoes"', 'class="campeoes campeoes-j"')}
-        <button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos')), 1100);
+      : janela('Campeões ' + c.ano, `<span class="cj-taca" aria-hidden="true" style="position:static">${TROFEU(44)}</span><small>CAMPEÕES DO FINALS ${c.ano}</small>
+        ${fotosCampeoes(c)}
+        <button class="btn btn-bola" type="button">Parabéns, campeões! 👏</button>`, 'fogos'); }, 1100);
   }
 }
 // contagem regressiva pro ranking do ano que vem (primeiro slide do carrossel), de novembro até a 1ª data da programação nova
