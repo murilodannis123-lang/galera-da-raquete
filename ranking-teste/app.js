@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214094847';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214094847';
-import { REGULAMENTO } from './regulamento.js?v=20261214094847';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214094847';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214094847';
+import * as M from './motor.js?v=20261214095029';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214095029';
+import { REGULAMENTO } from './regulamento.js?v=20261214095029';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214095029';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214095029';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2523,6 +2523,9 @@ function cardTemporada() {
 // subidas de grupo pra temporada nova (regra 5.3): valem só quando a temporada começa, então o 2026 fica como terminou
 const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B', 'Caio Claro': 'A', 'Fernando Afonso': 'A' } };
 // regra 5.3: quem sobe entra nas últimas posições do grupo novo; quem desce, nas primeiras do grupo de baixo
+// SUBIDA_NO_FIM: true = quem sobe vai pra logo abaixo do último do grupo novo no Dynamics (5.3 ao pé da letra);
+// false = só troca o grupo e começa na mesma posição do Dynamics (escolha da coordenação em 14/12/2026: os jogos do mês saem pelo Dynamics)
+const SUBIDA_NO_FIM = false;
 const REBAIXA = 0;   // quantos descem de cada grupo (A→B e B→C). 0 = rebaixamentos pausados pela coordenação (14/12/2026); o 5.3 manda 2
 const grupoDe = (j) => j.grupoOrig || j.grupo;
 function subidasGrupo(T) {
@@ -2536,10 +2539,11 @@ function planoTemporada(T) {
   const nao = naoVaoTemporada(T), lista = listaGeral().filter((j) => !nao.has(j.id)), sobe = subidasGrupo(T), desce = {};
   if (REBAIXA > 0) [['A', 'B'], ['B', 'C']].forEach(([g, abaixo]) => { lista.filter((j) => grupoDe(j) === g && !sobe[j.id]).slice(-REBAIXA).forEach((j) => { desce[j.id] = abaixo; }); });
   const mud = { ...desce, ...sobe }, gNovo = (j) => mud[j.id] || grupoDe(j);
-  const ordem = lista.filter((j) => !mud[j.id]);
+  const ordem = lista.filter((j) => !(SUBIDA_NO_FIM ? mud : desce)[j.id]);
   for (const g of ['A', 'B', 'C']) {
     const descendo = lista.filter((j) => desce[j.id] === g), subindo = lista.filter((j) => sobe[j.id] === g);
     if (descendo.length) { const i = ordem.findIndex((j) => gNovo(j) === g); ordem.splice(i < 0 ? ordem.length : i, 0, ...descendo); }
+    if (!SUBIDA_NO_FIM) continue;
     if (subindo.length) { const i = ordem.map(gNovo).lastIndexOf(g); ordem.splice(i < 0 ? ordem.length : i + 1, 0, ...subindo); }
   }
   return { ordem, sobe, desce, mud, nao, gNovo, lista };
@@ -2556,7 +2560,7 @@ function cardPreviaTemporada() {
     <button class="btn btn-linha" data-acao="previaVer">Ver a prévia do ${T}</button></section>`;
   const nome = (id) => esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?');
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px dashed var(--roxo)"><b class="cond" style="font-size:20px">Prévia do ranking ${T} (nada salvo)</b>
-    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc(grupoDe(S.jogadores.find((x) => x.id === id) || {}))} → ${g})`).join(', ')}. Entram nas últimas posições do grupo novo (regra 5.3).</div>` : ''}
+    ${Object.keys(mud).length ? `<div class="dica">Sobem de grupo: ${Object.entries(mud).map(([id, g]) => `<b>${nome(id)}</b> (${esc(grupoDe(S.jogadores.find((x) => x.id === id) || {}))} → ${g})`).join(', ')}. ${SUBIDA_NO_FIM ? 'Entram nas últimas posições do grupo novo (regra 5.3).' : 'Só trocam de grupo: começam na mesma posição do Dynamics.'}</div>` : ''}
     ${Object.keys(P.mud).length ? `<div style="background:var(--claro);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.6"><b>Posição no Dynamics:</b><br>${Object.keys(P.mud).map((id) => { const p26 = P.lista.findIndex((j) => j.id === id) + 1, p27 = P.ordem.findIndex((j) => j.id === id) + 1; return `${nome(id)}: <b>${p26}º</b> em ${T - 1} → <b>${p27}º</b> em ${T}${p27 > p26 ? ` <span style="color:var(--verm)">(desce ${p27 - p26})</span>` : ''}`; }).join('<br>')}<br><span class="dica">Se só trocasse o grupo, cada um começaria o ${T} na mesma posição do ${T - 1}.</span></div>` : ''}
     <div class="dica">${REBAIXA ? `Descem: ${Object.entries(P.desce).map(([id, g]) => `<b>${nome(id)}</b> (→ ${g})`).join(', ') || 'ninguém'}. Entram nas primeiras posições do grupo de baixo.` : 'Rebaixamentos pausados: ninguém desce por enquanto.'}</div>
     ${['A', 'B', 'C'].map((g) => { const gs = ini.filter((j) => j.g === g).sort((a, b) => b.tp - a.tp); return `<div><b class="cond" style="font-size:17px">Grupo ${g} · ${gs.length}</b>
