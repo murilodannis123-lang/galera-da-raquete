@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214125708';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214125708';
-import { REGULAMENTO } from './regulamento.js?v=20261214125708';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214125708';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214125708';
+import * as M from './motor.js?v=20261214133807';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214133807';
+import { REGULAMENTO } from './regulamento.js?v=20261214133807';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214133807';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214133807';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -197,8 +197,15 @@ async function carregar() {
   S.aceites = at.error ? null : at.data;
   // versão de teste: mostra os grupos já como ficam no ano que vem (só na tela, o banco não muda)
   if (/\/ranking-teste\//.test(location.pathname)) {
-    const { mud } = planoTemporada(proxTemporada());
-    S.jogadores.forEach((j) => { if (mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = mud[j.id]; } });
+    const P = planoTemporada(proxTemporada());
+    // simulação do começo do ano que vem (Admin › prévia): pontos de partida e posições já como no 1º dia do 2027
+    let sim = false; try { sim = localStorage.getItem('sim-temporada') === '1'; } catch (e) { /* sem simulação */ }
+    if (sim && Number(S.config.temporada) < proxTemporada()) {
+      const ini = Object.fromEntries(M.iniciarTemporada(P.ordem).map((j) => [j.id, j]));
+      S.jogadores.forEach((j) => { if (ini[j.id]) CAMPOS_PONTOS.forEach((c) => { j[c] = ini[j.id][c]; }); else if (P.nao.has(j.id)) j.ativo = false; });
+      S.simTemporada = proxTemporada();
+    }
+    S.jogadores.forEach((j) => { if (P.mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = P.mud[j.id]; } });
   }   // aceite da política/termos por temporada (null = ainda não ativado no banco)
   S.tinsc = ti.error ? null : ti.data;   // inscrições dos torneios (null = ainda não ativado no banco)   // respostas "vou continuar no ranking do ano que vem" (null = ainda não ativado no banco)
   aquecerFotos();
@@ -220,7 +227,8 @@ function aquecerFotos() {
   'requestIdleCallback' in window ? requestIdleCallback(vai, { timeout: 3000 }) : setTimeout(vai, 1500);
 }
 // cópia local do último carregamento: o app abre na hora e atualiza em seguida
-const CACHE = 'galera-cache-v1', CAMPOS = ['uid', 'jogadores', 'meses', 'avisos', 'patros', 'config', 'finals', 'fvagas', 'fjogos', 'mesAtual', 'jogos', 'jogosPorMes', 'curtidas', 'eu', 'niver', 'cobrancas', 'pagamentos', 'fresp'];
+// a versão de teste guarda a cópia em outro lugar (mesmo site do oficial: não pode misturar)
+const CACHE = /\/ranking-teste\//.test(location.pathname) ? 'galera-cache-teste-v1' : 'galera-cache-v1', CAMPOS = ['uid', 'jogadores', 'meses', 'avisos', 'patros', 'config', 'finals', 'fvagas', 'fjogos', 'mesAtual', 'jogos', 'jogosPorMes', 'curtidas', 'eu', 'niver', 'cobrancas', 'pagamentos', 'fresp'];
 function salvarCache() { try { localStorage.setItem(CACHE, JSON.stringify(Object.fromEntries(CAMPOS.map((k) => [k, S[k]])))); } catch (e) { /* sem espaço ou sem storage: segue */ } }
 function lerCache() {
   try {
@@ -2566,6 +2574,7 @@ function cardPreviaTemporada() {
     ${['A', 'B', 'C'].map((g) => { const gs = ini.filter((j) => j.g === g).sort((a, b) => b.tp - a.tp); return `<div><b class="cond" style="font-size:17px">Grupo ${g} · ${gs.length}</b>
       <ol style="margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.55">${gs.map((j) => `<li>${esc(j.nome)} <b>${j.tp} pts</b>${j.sobe ? ` <span class="tag" style="background:#E7F6EA;color:var(--verde)">↑ veio do ${esc(j.de)}</span>` : ''}${j.desce ? ` <span class="tag" style="background:#FDECEC;color:var(--verm)">↓ veio do ${esc(j.de)}</span>` : ''}</li>`).join('')}</ol></div>`; }).join('')}
     <span class="dica">${nao.size} ${nao.size === 1 ? 'jogador disse' : 'jogadores disseram'} que não ${nao.size === 1 ? 'vai' : 'vão'} e já ficaram de fora. A posição de cada um no Dynamics ${T - 1} fica guardada no banco quando a temporada começa.</span>
+    ${/\/ranking-teste\//.test(location.pathname) ? `<button class="btn btn-roxo" data-acao="simTemporada">${S.simTemporada ? 'Voltar a ver o ' + (T - 1) : 'Ver o app todo como no 1º dia do ' + T}</button><span class="dica">Só nesta versão de teste e só neste aparelho. Nada é salvo.</span>` : ''}
     <button class="btn btn-linha" data-acao="previaFechar">Fechar a prévia</button></section>`;
 }
 // quem disse que NÃO vai no ranking T (sai ao iniciar a temporada); quem não respondeu continua (a coordenação vai atrás)
@@ -2865,6 +2874,7 @@ const ACOES = {
   temporadaPedir: () => { S.admin.temporada = true; render(); },
   temporadaCancelar: () => { S.admin.temporada = false; render(); },
   previaVer: () => { S.admin.previa = true; render(); },
+  simTemporada: () => { try { if (S.simTemporada) localStorage.removeItem('sim-temporada'); else localStorage.setItem('sim-temporada', '1'); localStorage.removeItem(CACHE); } catch (e) { /* ok */ } location.reload(); },
   previaFechar: () => { S.admin.previa = false; render(); },
   temporada: (el) => comTrava('Iniciando a temporada…', async () => { S.admin.temporada = false; await iniciarTemporada(Number(el.dataset.v)); }, 'Temporada ' + el.dataset.v + ' iniciada: pontos de partida lançados.'),
   reabrirPedir: (el) => { S.admin.reabrir = el.dataset.v; render(); },
