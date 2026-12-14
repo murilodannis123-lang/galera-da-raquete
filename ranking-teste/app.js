@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214133807';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214133807';
-import { REGULAMENTO } from './regulamento.js?v=20261214133807';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214133807';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214133807';
+import * as M from './motor.js?v=20261214201545';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214201545';
+import { REGULAMENTO } from './regulamento.js?v=20261214201545';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214201545';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214201545';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2533,7 +2533,7 @@ const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B',
 // regra 5.3: quem sobe entra nas últimas posições do grupo novo; quem desce, nas primeiras do grupo de baixo
 // SUBIDA_NO_FIM: true = quem sobe vai pra logo abaixo do último do grupo novo no Dynamics (5.3 ao pé da letra);
 // false = só troca o grupo e começa na mesma posição do Dynamics (escolha da coordenação em 14/12/2026: os jogos do mês saem pelo Dynamics)
-const SUBIDA_NO_FIM = true;
+const SUBIDA_NO_FIM = false;
 const REBAIXA = 0;   // quantos descem de cada grupo (A→B e B→C). 0 = rebaixamentos pausados pela coordenação (14/12/2026); o 5.3 manda 2
 const grupoDe = (j) => j.grupoOrig || j.grupo;
 function subidasGrupo(T) {
