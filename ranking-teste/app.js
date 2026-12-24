@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224111255';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224111255';
-import { REGULAMENTO } from './regulamento.js?v=20261224111255';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224111255';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224111255';
+import * as M from './motor.js?v=20261224111608';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224111608';
+import { REGULAMENTO } from './regulamento.js?v=20261224111608';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224111608';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224111608';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1837,6 +1837,11 @@ const CAMPEOES_RANKING = { 2026: 'Eduardo Mancino', 2025: 'Eduardo Mancino', 202
 // acha o jogador pelo nome (todas as palavras, sem acento) pra puxar a foto; se não achar, só o nome
 const jogPorNome = (n) => { const alvo = semAcento(n).split(/\s+/).filter(Boolean); return S.jogadores.find((x) => alvo.every((w) => semAcento(x.nome).split(/\s+/).includes(w))) || { nome: n }; };
 // anos anteriores: Finals A/B/C + campeão do ranking; quem não sabemos vira um pedido de ajuda pro WhatsApp da coordenação
+// o ano que vem, tudo vazio: "pode ser você"
+function campeoesProximo(atual) {
+  const a = atual + 1, vazio = (rot) => `<div class="camp-linha"><span class="camp-g cond">${rot}</span><span class="camp-tr camp-voce" aria-hidden="true">${TROFEU(22)}</span><span class="camp-nm"><b>Pode ser você!</b><small>Acredite 💪</small></span></div>`;
+  return `<section class="camp-ano camp-prox"><b class="cond camp-tit">${a}</b><span class="dica" style="margin-top:-4px">As vagas de campeão de ${a} estão abertas. Pode ser você, acredite!</span>${['A', 'B', 'C'].map((g) => vazio('FINALS ' + g)).join('')}${vazio('RANKING')}</section>`;
+}
 function campeoesAntigos(atual) {
   const anos = [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING)].map(Number))].filter((a) => a !== atual).sort((a, b) => b - a);
   const ajuda = (txt, a, g) => `<button type="button" class="camp-ajuda" data-acao="ajudaCamp" data-v="${a}|${g}">${txt}<small>Nos ajude a lembrar · toque aqui se souber</small></button>`;
@@ -1851,7 +1856,7 @@ function telaCampeoes() {
     return `<div class="hall-card${j ? '' : ' hall-vazio'}"><span class="hall-g cond">GRUPO ${g}</span>
       <span class="hall-foto">${j ? avatar(j, 76) : `<span class="hall-tr">${TROFEU(40)}</span>`}</span>
       <b class="hall-nm">${j ? esc(j.nome) : final ? esc(nomeCurto(porId(final.jogador_a)) + ' x ' + nomeCurto(porId(final.jogador_b))) : 'a definir'}</b>${vice ? `<small class="hall-vice">vice: ${esc(vice.nome)}</small>` : ''}</div>`; };
-  const antigos = campeoesAntigos(ano);
+  const antigos = campeoesProximo(ano) + campeoesAntigos(ano);
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return voltar('Campeões', 'Finals · Galera da Raquete') + `
   <div class="hall"><span class="hall-luz" aria-hidden="true"></span>
@@ -1871,7 +1876,7 @@ function telaCampeoesFinals() {
     return linha('GRUPO ' + g, null, null, 'a definir'); }).join('');
   const jogada = ['A', 'B', 'C'].some((g) => { const { final } = dadosFinals(ano, g); return final && final.sets; });
   const quando = DATA_FINAL[ano] ? `${DIA_FINAL[ano] ? DIA_FINAL[ano].toLowerCase() + ', ' : ''}${DATA_FINAL[ano]}` : '';
-  const antigos = campeoesAntigos(ano);
+  const antigos = campeoesProximo(ano) + campeoesAntigos(ano);
   return `<div class="conteudo">
     <section class="camp-ano camp-atual"><b class="cond camp-tit">FINALS ${ano}</b>${!jogada && quando ? `<small class="camp-sub">Final ${esc(quando)}${HORA_FINAL[ano] ? ' de manhã' : ''}</small>` : ''}${atual}</section>
     ${antigos || '<p class="dica" style="text-align:center">Os campeões dos anos anteriores aparecem aqui.</p>'}
