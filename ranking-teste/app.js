@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224101427';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224101427';
-import { REGULAMENTO } from './regulamento.js?v=20261224101427';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224101427';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224101427';
+import * as M from './motor.js?v=20261224102801';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224102801';
+import { REGULAMENTO } from './regulamento.js?v=20261224102801';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224102801';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224102801';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2814,14 +2814,30 @@ function msgConviteVolta(j) {
     : r && !r.vai ? 'Abre o app e, na tela inicial, muda sua resposta pra *VOU*.' : 'Abre o app e desliga o *Standby* no seu Perfil.';
   return `Fala, ${nome}! Tudo certo? 🎾\n\nAqui é da Galera da Raquete. Sentimos sua falta nas quadras!\n\nO ranking ${T} começa dia *1º de janeiro* e queremos muito você de volta. Agora a gente tem um app próprio: lá você vê sua posição, seus jogos do mês, lança os placares e acompanha tudo da galera, direto no celular.\n\nPra baixar é só abrir o link e seguir o passo a passo (leva 1 minutinho):\n👉 ${LINK_BAIXAR}\n\n${passo} Bora voltar? 💪\n\nBoas festas e um ${T} cheio de tênis pra você e sua família! 🎄`;
 }
+function enviarConvite(j) {
+  if (!j) return; const u = zap(j.celular, msgConviteVolta(j)); if (!u) { toast('Celular inválido no cadastro.'); return; }
+  window.open(u, '_blank');
+  const c = convidados(); c[j.id] = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); try { localStorage.setItem('convite-volta', JSON.stringify(c)); } catch (e) {}
+  render();
+}
 function cardConviteVolta() {
   const l = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby)).sort((a, b) => a.nome.localeCompare(b.nome)), c = convidados();
   if (!l.length) return '';
+  const pend = l.filter((j) => j.celular && !c[j.id]);
+  if (S.seqConv) S.seqConv = S.seqConv.filter((id) => porId(id) && !c[id]);
+  const prox = S.seqConv && S.seqConv.length ? porId(S.seqConv[0]) : null;
+  // modo sequência: barra fixa embaixo com o próximo da fila, 1 toque por pessoa
+  const barra = prox ? `<div role="region" aria-label="Envio em sequência" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;background:var(--noite);color:#fff;border-radius:16px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px">
+      <small style="color:rgba(255,255,255,.7)">ENVIO EM SEQUÊNCIA · faltam ${S.seqConv.length}</small><b style="font-size:16px">Próximo: ${esc(prox.nome)}</b>
+      <button class="btn btn-zap" type="button" data-acao="seqProx">Abrir WhatsApp de ${esc(prox.nome.split(' ')[0])}</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" type="button" data-acao="seqPular" style="color:#fff;border-color:rgba(255,255,255,.4)">Pular</button><button class="btn btn-linha" type="button" data-acao="seqParar" style="color:#fff;border-color:rgba(255,255,255,.4)">Parar</button></div></div>` : '';
+  if (S.seqConv && !prox) S.seqConv = null;
   return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Convidar pra voltar (${l.length})</b>
     <span class="dica">Quem está fora do ranking ou em standby. O botão abre o WhatsApp com a mensagem pronta e o link pra baixar o app. A marca de enviado fica só neste celular.</span>
+    ${pend.length ? `<button class="btn btn-zap" type="button" data-acao="seqConvite">Enviar pra todos em sequência (${pend.length})</button>` : ''}
     ${l.map((j) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #F0EDF5">
       <span style="flex-grow:1;min-width:0"><b style="font-size:14px">${esc(j.nome)}</b> <span class="tag" style="${j.ativo ? 'background:#EFEAF8;color:var(--roxo)' : 'background:#FDECEC;color:var(--verm)'}">${j.ativo ? 'STANDBY' : 'FORA DO RANKING'}</span>${c[j.id] ? ` <span class="tag" style="background:#E3F0E8;color:var(--verde)">ENVIADO ${esc(c[j.id])}</span>` : ''}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
-      ${j.celular ? `<button class="btn btn-zap" style="height:40px;padding:0 12px;font-size:12px" type="button" data-acao="convidarZap" data-id="${j.id}">${c[j.id] ? 'Mandar de novo' : 'WhatsApp'}</button>` : ''}</div>`).join('')}</section>`;
+      ${j.celular ? `<button class="btn btn-zap" style="height:40px;padding:0 12px;font-size:12px" type="button" data-acao="convidarZap" data-id="${j.id}">${c[j.id] ? 'Mandar de novo' : 'WhatsApp'}</button>` : ''}</div>`).join('')}</section>${barra}`;
 }
 const avisadosAprovacao = () => (Array.isArray(S.config.avisados_aprovacao) ? S.config.avisados_aprovacao : []);
 function paraAvisar() {
@@ -3132,7 +3148,11 @@ const ACOES = {
   desfazerWo: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_de: null }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; }, 'WO desfeito.'),
   woResp: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_status: el.dataset.v }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; },
     el.dataset.v === 'anulado' ? 'WO contestado: 0 pontos pros dois.' : 'WO aceito.'),
-  convidarZap: (el) => { const j = porId(el.dataset.id); if (!j) return; const u = zap(j.celular, msgConviteVolta(j)); if (!u) { toast('Celular inválido no cadastro.'); return; } window.open(u, '_blank'); const c = convidados(); c[j.id] = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); try { localStorage.setItem('convite-volta', JSON.stringify(c)); } catch (e) {} render(); },
+  convidarZap: (el) => enviarConvite(porId(el.dataset.id)),
+  seqConvite: () => { const c = convidados(); S.seqConv = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby) && j.celular && !c[j.id]).sort((a, b) => a.nome.localeCompare(b.nome)).map((j) => j.id); render(); },
+  seqProx: () => { if (S.seqConv && S.seqConv.length) enviarConvite(porId(S.seqConv[0])); },
+  seqPular: () => { if (S.seqConv) S.seqConv.shift(); render(); },
+  seqParar: () => { S.seqConv = null; render(); },
   avisarZap: (el) => { const j = porId(el.dataset.id); if (!j) return; const u = zap(j.celular, msgAprovado(j)); if (!u) { toast('Celular inválido no cadastro.'); return; } window.open(u, '_blank'); comTrava('', () => marcarAvisado(j.id), 'Marcado como avisado.'); },
   jaAvisei: (el) => comTrava('', () => marcarAvisado(el.dataset.id), 'Marcado como avisado.'),
   jaAviseiTodos: () => comTrava('', () => marcarAvisado(paraAvisar().map((j) => j.id)), 'Todos marcados como avisados.'),
