@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224102821';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224102821';
-import { REGULAMENTO } from './regulamento.js?v=20261224102821';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224102821';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224102821';
+import * as M from './motor.js?v=20261224103148';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224103148';
+import { REGULAMENTO } from './regulamento.js?v=20261224103148';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224103148';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224103148';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,6 +15,8 @@ const proxMes = (id) => { const [a, m] = id.split('-').map(Number); return mesId
 const iniciais = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 const soDigitos = (s) => String(s || '').replace(/\D/g, '');
 const zap = (cel, txt) => { let d = soDigitos(cel); if (!d) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d + '?text=' + encodeURIComponent(txt); };
+// no celular abre direto o app do WhatsApp (sem a tela do navegador com o X por cima do app); no computador, o wa.me
+const abrirZap = (u) => { if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) location.href = u.replace('https://wa.me/', 'whatsapp://send?phone=').replace('?text=', '&text='); else window.open(u, '_blank'); };
 const ehNoite = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
 // gorrinho de Natal no logo: de 15 a 28 de dezembro (na versão de teste aparece sempre, pra conferir)
 const ehNatal = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 15 && d.getDate() <= 28; };
@@ -2818,7 +2820,7 @@ function msgConviteVolta(j) {
 }
 function enviarConvite(j) {
   if (!j) return; const u = zap(j.celular, msgConviteVolta(j)); if (!u) { toast('Celular inválido no cadastro.'); return; }
-  window.open(u, '_blank');
+  abrirZap(u);
   const c = convidados(); c[j.id] = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); try { localStorage.setItem('convite-volta', JSON.stringify(c)); } catch (e) {}
   render();
 }
