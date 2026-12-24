@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224120640';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224120640';
-import { REGULAMENTO } from './regulamento.js?v=20261224120640';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224120640';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224120640';
+import * as M from './motor.js?v=20261224121043';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224121043';
+import { REGULAMENTO } from './regulamento.js?v=20261224121043';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224121043';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224121043';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -772,8 +772,8 @@ const woBlocoF = (g, editar) => `<div class="wo-bloco">
     <div class="wo-linha"><span class="tag" style="background:#FDECEC;color:var(--verm)">WO · ${g.wo_motivo === 'lesao' ? 'LESÃO' : 'AUSÊNCIA'}</span>
       <span>${editar ? `<a href="#/fwo/${g.id}">de ${esc((porId(g.wo_de) || {}).nome || '?')}</a>` : 'de ' + esc((porId(g.wo_de) || {}).nome || '?')}</span></div>
     ${g.wo_obs ? `<p class="wo-obs">“${esc(g.wo_obs)}”</p>` : ''}</div>`;
-// botão do topo com a foto: abre o Meu perfil (na coordenação, o perfil tem o atalho do Admin)
-const botaoEu = (eu) => `<a class="ic-btn eu-btn" href="#/perfil" aria-label="${eu && eu.admin ? 'Meu perfil e Admin' : 'Meu perfil'}">${avatar({ nome: eu && eu.nome, foto_url: eu && eu.foto_url }, 38)}${eu && eu.admin ? '<span class="eu-adm" aria-hidden="true">⚙</span>' : ''}</a>`;
+// botão do topo (três traços): abre o Meu perfil (na coordenação, o perfil tem o atalho do Admin)
+const botaoEu = (eu) => `<a class="ic-btn" href="#/perfil" aria-label="${eu && eu.admin ? 'Meu perfil e Admin' : 'Meu perfil'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>`;
 const IC = (d) => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // selo "NOVO" no Rei do Pneu: some quando a pessoa abre a tela (ou em fev/2027)
 const novidadeRei = () => { if (hojeISO() > '2027-01-31') return false; try { return !localStorage.getItem('viu-rei-pneu'); } catch (e) { return true; } };
