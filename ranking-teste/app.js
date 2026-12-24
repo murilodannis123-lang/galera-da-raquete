@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224104855';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224104855';
-import { REGULAMENTO } from './regulamento.js?v=20261224104855';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224104855';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224104855';
+import * as M from './motor.js?v=20261224105553';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224105553';
+import { REGULAMENTO } from './regulamento.js?v=20261224105553';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224105553';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224105553';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -554,13 +554,13 @@ const FRASES_D = ['Faz parte. Treina esse backhand e volta mais forte.', 'Não f
 
 // ---------- telas ----------
 // menu de quadradinhos do início (cada um vê só o que pode abrir)
-const menuHtml = () => `<nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>`;
+const menuHtml = () => `<nav class="menu" aria-label="Menu">${MENU.filter((t) => (!foraDoRanking() || LIVRE_FORA.includes(t.nome)) && (!soTorneio() || LIVRE_TORNEIO.includes(t.nome))).map((t) => `<${t.href ? 'a' : 'button'} class="tile${t.cls ? ' ' + t.cls : ''}" ${t.href ? `href="${t.href()}"${t.fora ? ' target="_blank" rel="noopener"' : ''}` : `data-acao="embreve"`}>${t.novo && t.novo() ? '<span class="novo">NOVO</span>' : ''}<span class="ic">${t.ic}</span>${t.rotulo ? t.rotulo() : t.nome}</${t.href ? 'a' : 'button'}>`).join('')}</nav>`;
 // início do morador (conta só de torneio): só os torneios, o perfil e o fale conosco; nada do ranking
 function telaInicioTorneio() {
   return `
   <header class="topo">
     <div class="topo-linha">
-      <span style="width:44px"></span>
+      ${botaoEu(S.eu)}
       <button class="logo-btn" data-acao="abertura" aria-label="Ver a abertura de novo"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago"></button>
       <div class="sino-box">${S.novaVersao ? BTN_ATUALIZAR : ''}<span style="width:44px"></span></div>
     </div>
@@ -690,7 +690,7 @@ function telaInicio() {
   return `
   <header class="topo">
     <div class="topo-linha">
-      ${eu.admin ? `<a class="ic-btn" href="#/admin" aria-label="Admin"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>` : '<span style="width:44px"></span>'}
+      ${botaoEu(eu)}
       <button class="logo-btn" data-acao="abertura" aria-label="Ver a abertura de novo"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago"></button>
       <div class="sino-box">${S.novaVersao ? BTN_ATUALIZAR : ''}${foraDoRanking() ? '<span style="width:44px"></span>' : `<a class="ic-btn" href="#/avisos" aria-label="Avisos da coordenação"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${naoLidos ? `<span class="badge" aria-label="${naoLidos} aviso(s) novo(s)">${naoLidos > 9 ? '9+' : naoLidos}</span>` : ''}</a>`}</div>
     </div>
@@ -772,17 +772,19 @@ const woBlocoF = (g, editar) => `<div class="wo-bloco">
     <div class="wo-linha"><span class="tag" style="background:#FDECEC;color:var(--verm)">WO · ${g.wo_motivo === 'lesao' ? 'LESÃO' : 'AUSÊNCIA'}</span>
       <span>${editar ? `<a href="#/fwo/${g.id}">de ${esc((porId(g.wo_de) || {}).nome || '?')}</a>` : 'de ' + esc((porId(g.wo_de) || {}).nome || '?')}</span></div>
     ${g.wo_obs ? `<p class="wo-obs">“${esc(g.wo_obs)}”</p>` : ''}</div>`;
+// botão do topo com a foto: abre o Meu perfil (na coordenação, o perfil tem o atalho do Admin)
+const botaoEu = (eu) => `<a class="ic-btn eu-btn" href="#/perfil" aria-label="${eu && eu.admin ? 'Meu perfil e Admin' : 'Meu perfil'}">${avatar({ nome: eu && eu.nome, foto_url: eu && eu.foto_url }, 38)}${eu && eu.admin ? '<span class="eu-adm" aria-hidden="true">⚙</span>' : ''}</a>`;
 const IC = (d) => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // selo "NOVO" no Rei do Pneu: some quando a pessoa abre a tela (ou em fev/2027)
 const novidadeRei = () => { if (hojeISO() > '2027-01-31') return false; try { return !localStorage.getItem('viu-rei-pneu'); } catch (e) { return true; } };
 const MENU = [
-  { nome: 'Meu perfil', href: () => '#/perfil', ic: IC('<circle cx="12" cy="12" r="10.5" stroke-opacity=".35"/><circle cx="12" cy="9" r="3.6" fill="currentColor" fill-opacity=".22"/><path d="M5.6 19.2c1-3 3.4-4.7 6.4-4.7s5.4 1.7 6.4 4.7" fill="currentColor" fill-opacity=".22"/>') },
+  { nome: 'Campeões', cls: 'tile-camp', rotulo: () => '<span class="tile-ouro">Campeões</span>', href: () => '#/campeoes', ic: TROFEU(30) },
   { nome: 'Jogos do ranking', href: () => '#/jogos', ic: IC('<ellipse cx="8.3" cy="7.6" rx="3.9" ry="5" transform="rotate(-35 8.3 7.6)" fill="currentColor" fill-opacity=".18"/><path d="M10.9 11.6l7.6 8.6"/><ellipse cx="15.7" cy="7.6" rx="3.9" ry="5" transform="rotate(35 15.7 7.6)" fill="currentColor" fill-opacity=".18"/><path d="M13.1 11.6l-7.6 8.6"/><circle cx="12" cy="19.6" r="1.6" fill="currentColor" stroke="none"/>') },
   { nome: 'Pontuação', href: () => '#/ranking', ic: IC('<path d="M12 1.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 3.8l2.2-.3z" fill="currentColor" stroke="none"/><rect x="9" y="8.5" width="6" height="12.5" rx="1" fill="currentColor" fill-opacity=".3"/><rect x="2.5" y="12" width="6.5" height="9" rx="1" fill="currentColor" fill-opacity=".12"/><rect x="15" y="14.5" width="6.5" height="6.5" rx="1" fill="currentColor" fill-opacity=".12"/>') },
   { nome: 'Programação', rotulo: () => 'Programação ' + anoProg(), href: () => '#/programacao', ic: IC('<rect x="3" y="5" width="18" height="16" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="3" fill="currentColor" fill-opacity=".35"/>') },
   { nome: 'Rei do Pneu', rotulo: () => '<span class="rei-l"><span class="rei">Rei</span> do Pneu</span>', novo: () => novidadeRei(), href: () => '#/resumo', ic: PNEU(30) },
   { nome: 'Desafio', rotulo: () => 'Desafio ' + anoDesafio(), href: () => '#/desafio', ic: IC('<rect x="3.5" y="9" width="17" height="11.5" rx="2" fill="currentColor" fill-opacity=".14"/><path d="M2.5 9h19v3.5h-19zM12 9v11.5"/><path d="M12 9c-1.5-3.6-5.6-4.6-5.6-2.1C6.4 8.6 9.8 9 12 9zm0 0c1.5-3.6 5.6-4.6 5.6-2.1C17.6 8.6 14.2 9 12 9z"/>') },
-  { nome: 'Fale conosco', fora: true, href: () => zap(S.config.fale_conosco, 'Olá! Tenho uma dúvida ou sugestão sobre o app do ranking:') || '#/', ic: IC('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="17" y="13" width="4" height="6" rx="1.5" fill="currentColor" fill-opacity=".3"/><path d="M19 19c0 1.7-2 2.5-5 2.5"/>') },
+  { nome: 'Fale conosco', fora: true, href: () => zap(S.config.fale_conosco, 'Olá! Tenho uma dúvida ou sugestão sobre o app do ranking:') || '#/', ic: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.6 9.6 0 0 0-8.3 14.5L2.4 21.6l5-1.3A9.6 9.6 0 1 0 12 2.2z" fill="#25D366"/><path d="M9.1 7.3c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.6.5 0 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.9-.9c-.3-.1-.4-.1-.6.1l-.8 1c-.2.2-.3.2-.6.1a7.7 7.7 0 0 1-3.8-3.3c-.3-.5.3-.5.8-1.6.1-.2 0-.3 0-.5l-.9-2.3z" fill="#fff"/></svg>' },
   { nome: 'Torneios', rotulo: () => (finalsAgora() ? '<span class="tile-tag" aria-label="Torneios: Finals rolando">FINALS</span>' : algumTorneioAberto() ? '<span class="tile-tag" aria-label="Torneios: inscrições abertas">INSCRIÇÕES</span>' : 'Torneios'), href: () => '#/torneios', ic: TROFEU(26) },
   { nome: 'Regulamento', href: () => '#/regulamento', ic: IC('<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z" fill="currentColor" fill-opacity=".14"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3"/><path d="M8.5 10.5l2 2 4-4.5"/>') }
 ];
@@ -1206,6 +1208,7 @@ function telaPerfil() {
   const e = S.eu;
   return voltar('Meu perfil', e.email) + `
   <form class="conteudo" data-form="perfil">
+    ${e.admin ? '<a class="btn btn-roxo" href="#/admin" style="text-decoration:none">⚙ Admin · painel da coordenação</a>' : ''}
     <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
       <label style="position:relative;cursor:pointer" aria-label="Trocar minha foto">${avatar(e, 96)}
         <span style="position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
@@ -1269,7 +1272,7 @@ const PROGRAMACAO = [
   ['2026-12-13', '2026-12-13', '13/12', 'Final do Finals (domingo de manhã)']
 ];
 // programação de cada ano: guardada pela coordenação em config (programacao_AAAA); 2026 usa a lista acima
-const anoProg = () => Math.max(Number(S.config.temporada) || 0, anoRanking());
+const anoProg = () => { const a = Math.max(Number(S.config.temporada) || 0, anoRanking()); return progDoAno(a + 1).length && new Date() >= fimFinals(a) ? a + 1 : a; };
 function progDoAno(ano) {
   const c = S.config['programacao_' + ano];
   const l = Array.isArray(c) ? c : ano === 2026 ? PROGRAMACAO.map(([ini, fim, , titulo]) => ({ ini, fim, titulo })) : [];
@@ -1822,6 +1825,23 @@ const CAMPEOES_FINALS = {};
 const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr 1.25fr">
     ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}<button class="aba" role="tab" aria-selected="${aba === 'campeoes'}" data-acao="abaFin" data-v="campeoes">🏆 CAMPEÕES</button></div>`;
 // aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
+// Hall dos Campeões (ícone dourado do menu): campeões do Finals do ano em destaque e os dos anos anteriores
+function telaCampeoes() {
+  const ano = anoFinals();
+  const card = (g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null, j = v && porId(v), vice = v && porId(v === final.jogador_a ? final.jogador_b : final.jogador_a);
+    return `<div class="hall-card${j ? '' : ' hall-vazio'}"><span class="hall-g cond">GRUPO ${g}</span>
+      <span class="hall-foto">${j ? avatar(j, 76) : `<span class="hall-tr">${TROFEU(40)}</span>`}</span>
+      <b class="hall-nm">${j ? esc(j.nome) : final ? esc(nomeCurto(porId(final.jogador_a)) + ' x ' + nomeCurto(porId(final.jogador_b))) : 'a definir'}</b>${vice ? `<small class="hall-vice">vice: ${esc(vice.nome)}</small>` : ''}</div>`; };
+  const anos = Object.keys(CAMPEOES_FINALS).map(Number).filter((a) => a !== ano).sort((a, b) => b - a);
+  const porNome = (n) => S.jogadores.find((j) => j.nome.trim().toLowerCase() === String(n).trim().toLowerCase()) || { nome: n };
+  const antigos = anos.map((a) => `<section class="camp-ano"><b class="cond camp-tit">FINALS ${a}</b>${['A', 'B', 'C'].filter((g) => CAMPEOES_FINALS[a][g]).map((g) => `<div class="camp-linha"><span class="camp-g cond">GRUPO ${g}</span>${avatar(porNome(CAMPEOES_FINALS[a][g]), 40)}<span class="camp-nm"><b>${esc(CAMPEOES_FINALS[a][g])}</b></span></div>`).join('')}</section>`).join('');
+  if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
+  return voltar('Campeões', 'Finals · Galera da Raquete') + `
+  <div class="hall"><span class="hall-luz" aria-hidden="true"></span>
+    <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="cond hall-tit">CAMPEÕES</b><small class="hall-sub">FINALS ${ano}</small></div>
+    <div class="hall-podio">${['A', 'B', 'C'].map(card).join('')}</div></div>
+  <div class="conteudo">${antigos || '<p class="dica" style="text-align:center">Os campeões dos anos anteriores entram aqui em breve.</p>'}</div>`;
+}
 function telaCampeoesFinals() {
   const ano = anoFinals();
   const linha = (g, camp, vice, txt) => `<div class="camp-linha"><span class="camp-g cond">${g}</span>${camp && camp.id ? avatar(camp, 40) : `<span class="camp-tr" aria-hidden="true">${TROFEU(22)}</span>`}
@@ -3749,6 +3769,7 @@ async function render() {
       : rota === 'avisos' ? telaAvisos()
       : rota === 'programacao' ? telaProgramacao()
       : rota === 'resumo' ? await telaResumo()
+      : rota === 'campeoes' ? telaCampeoes()
       : rota === 'regulamento' ? telaRegulamento()
       : rota === 'descontos' ? telaDescontos()
       : rota === 'admin' ? telaAdmin()
