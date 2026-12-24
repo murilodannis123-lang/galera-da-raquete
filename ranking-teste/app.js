@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224105911';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224105911';
-import { REGULAMENTO } from './regulamento.js?v=20261224105911';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224105911';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224105911';
+import * as M from './motor.js?v=20261224110304';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224110304';
+import { REGULAMENTO } from './regulamento.js?v=20261224110304';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224110304';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224110304';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1276,13 +1276,17 @@ const anoProg = () => { const a = Math.max(Number(S.config.temporada) || 0, anoR
 function progDoAno(ano) {
   const c = S.config['programacao_' + ano];
   const l = Array.isArray(c) ? c : ano === 2026 ? PROGRAMACAO.map(([ini, fim, , titulo]) => ({ ini, fim, titulo })) : [];
-  return l.filter((x) => x && x.ini && x.titulo).slice().sort((a, b) => (a.ini < b.ini ? -1 : a.ini > b.ini ? 1 : 0));
+  // evento com data a definir (sem: true) vai pro fim da lista
+  return l.filter((x) => x && x.titulo && (x.ini || x.sem)).slice().sort((a, b) => (!!a.sem - !!b.sem) || (a.ini < b.ini ? -1 : a.ini > b.ini ? 1 : 0));
 }
 const ddmm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const dataProg = (x) => (!x.fim || x.fim === x.ini ? ddmm(x.ini) : ddmm(x.ini) + ' a ' + ddmm(x.fim));
 function telaProgramacao() {
   const hoje = new Date(), ano = anoProg(), lista = progDoAno(ano); let achou = false;
   return voltar('Programação ' + ano, 'Tênis Portal do Lago') + `<ol class="conteudo" style="list-style:none">${lista.map((x) => {
+    if (x.sem) return `<li class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;border:1.5px dashed #C9BDE4">
+      <span><b style="font-size:12px;color:#7A3E0A">DATA A DEFINIR</b><br><span style="font-weight:600">${esc(x.titulo)}</span>${x.obs ? `<br><small class="dica">${esc(x.obs)}</small>` : ''}</span>
+      <span class="tag" style="background:#FFF3E8;color:#7A3E0A;white-space:nowrap">EM BREVE</span></li>`;
     const fim = x.fim || x.ini, feito = new Date(fim + 'T23:59:59') < hoje, agora = !feito && new Date(x.ini + 'T00:00:00') <= hoje, prox = !feito && !agora && !achou;
     if (agora || prox) achou = true;
     // o que já passou fica cinza e apagado, com "JÁ FOI"; o que vem pela frente continua em destaque
@@ -1310,13 +1314,15 @@ function adminProgramacao() {
   const pr = S.admin.prog, anterior = progDoAno(pr.ano - 1);
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:20px">Programação</b>
     <div class="abas" role="tablist" style="grid-template-columns:1fr 1fr">${[base, base + 1].map((a) => `<button class="aba${a === pr.ano ? '' : ''}" role="tab" aria-selected="${a === pr.ano}" data-acao="progAno" data-v="${a}" style="${a === pr.ano ? '' : 'color:var(--roxo)'}">${a}</button>`).join('')}</div>
-    <span class="dica">Aparece na tela "Programação ${anoProg()}" pra todo mundo.${pr.ano > base ? ` A de ${pr.ano} aparece quando a temporada ${pr.ano} começar, e é ela que libera o botão "Iniciar temporada ${pr.ano}".` : ''}</span>
+    <span class="dica">Aparece na tela "Programação ${anoProg()}" pra todo mundo.${pr.ano > base ? ` A de ${pr.ano} aparece pra todo mundo depois da final do Finals ${base}, e é ela que libera o botão "Iniciar temporada ${pr.ano}".` : ''} Evento ainda sem data: marque "Data a definir".</span>
     ${!pr.itens.length && anterior.length ? `<button type="button" class="btn btn-linha" data-acao="progCopiar">Copiar a de ${pr.ano - 1} com as datas um ano pra frente</button>` : ''}
     ${pr.itens.map((x, i) => `<div class="prog-ed">
       <label class="rot" style="grid-area:t">Evento<input class="campo" data-prog="${i}" data-campo="titulo" value="${esc(x.titulo || '')}" maxlength="80"></label>
       <label class="rot" style="grid-area:a">De<input class="campo" type="date" data-prog="${i}" data-campo="ini" value="${esc(x.ini || '')}"></label>
       <label class="rot" style="grid-area:b">Até (opcional)<input class="campo" type="date" data-prog="${i}" data-campo="fim" value="${esc(x.fim && x.fim !== x.ini ? x.fim : '')}"></label>
-      <button type="button" class="ic-mini" style="grid-area:x;align-self:end;color:var(--verm)" data-acao="progTirar" data-v="${i}" aria-label="Tirar ${esc(x.titulo || 'evento')}">✕</button></div>`).join('')}
+      <button type="button" class="ic-mini" style="grid-area:x;align-self:end;color:var(--verm)" data-acao="progTirar" data-v="${i}" aria-label="Tirar ${esc(x.titulo || 'evento')}">✕</button>
+      <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600"><input type="checkbox" data-prog="${i}" data-campo="sem"${x.sem ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--roxo)">Data a definir (sem data ainda)</label>
+      ${x.sem ? `<label class="rot" style="grid-column:1/-1">Recado (opcional)<input class="campo" data-prog="${i}" data-campo="obs" value="${esc(x.obs || '')}" maxlength="80" placeholder="Ex.: logo mais divulgaremos"></label>` : ''}</div>`).join('')}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="progMais">+ Evento</button><button type="button" class="btn btn-roxo" data-acao="progSalvar">Salvar ${pr.ano}</button></div>
   </section>`;
 }
@@ -3162,7 +3168,7 @@ const ACOES = {
   progMais: () => { S.admin.prog.itens.push({ ini: '', fim: '', titulo: '' }); render(); const c = document.querySelectorAll('[data-campo="titulo"]'); if (c.length) c[c.length - 1].focus(); },
   progTirar: (el) => { S.admin.prog.itens.splice(Number(el.dataset.v), 1); render(); },
   progCopiar: () => { const pr = S.admin.prog, mais1 = (d) => (d ? String(Number(d.slice(0, 4)) + 1) + d.slice(4) : '');
-    pr.itens = progDoAno(pr.ano - 1).map((x) => ({ ini: mais1(x.ini), fim: mais1(x.fim), titulo: String(x.titulo).replace(String(pr.ano - 1), String(pr.ano)) })); render(); toast('Copiado. Ajuste as datas e os nomes e toque em Salvar.'); },
+    pr.itens = progDoAno(pr.ano - 1).map((x) => ({ ...x, ini: mais1(x.ini), fim: mais1(x.fim), titulo: String(x.titulo).replace(String(pr.ano - 1), String(pr.ano)) })); render(); toast('Copiado. Ajuste as datas e os nomes e toque em Salvar.'); },
   regEditar: () => { const r = regAtual(); S.admin.reg = { texto: r.texto, sub: r.sub || REG_SUB }; render(); },
   regCancelar: () => { S.admin.reg = null; render(); },
   regSalvar: () => comTrava('Salvando…', async () => {
@@ -3175,8 +3181,8 @@ const ACOES = {
   }, 'Regulamento salvo.'),
   progSalvar: () => comTrava('', async () => {
     const pr = S.admin.prog;
-    const itens = pr.itens.map((x) => ({ ini: x.ini, fim: x.fim && x.fim > x.ini ? x.fim : x.ini, titulo: String(x.titulo || '').trim() })).filter((x) => x.ini || x.titulo);
-    const ruim = itens.find((x) => !x.ini || !x.titulo || x.ini.slice(0, 4) !== String(pr.ano));
+    const itens = pr.itens.map((x) => (x.sem ? { ini: '', fim: '', titulo: String(x.titulo || '').trim(), sem: true, obs: String(x.obs || '').trim() } : { ini: x.ini, fim: x.fim && x.fim > x.ini ? x.fim : x.ini, titulo: String(x.titulo || '').trim() })).filter((x) => x.ini || x.titulo);
+    const ruim = itens.find((x) => !x.titulo || (!x.sem && (!x.ini || x.ini.slice(0, 4) !== String(pr.ano))));
     if (ruim) throw new Error(ruim.titulo ? `Confira a data de "${ruim.titulo}" (tem que ser de ${pr.ano}).` : 'Tem evento sem nome.');
     let r = await sb.from('config').delete().eq('chave', 'programacao_' + pr.ano); if (r.error) throw r.error;
     r = await sb.from('config').insert({ chave: 'programacao_' + pr.ano, valor: itens }); if (r.error) throw r.error;
@@ -3477,7 +3483,7 @@ document.addEventListener('keydown', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target;
-  if (el.dataset && el.dataset.prog != null && S.admin.prog) { const x = S.admin.prog.itens[Number(el.dataset.prog)]; if (x) x[el.dataset.campo] = el.value; }
+  if (el.dataset && el.dataset.prog != null && S.admin.prog) { const x = S.admin.prog.itens[Number(el.dataset.prog)]; if (x) { if (el.type === 'checkbox') { x[el.dataset.campo] = el.checked; render(); } else x[el.dataset.campo] = el.value; } }
 });
 document.addEventListener('change', (ev) => {
   const el = ev.target;
