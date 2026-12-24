@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224132717';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224132717';
-import { REGULAMENTO } from './regulamento.js?v=20261224132717';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224132717';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224132717';
+import * as M from './motor.js?v=20261224135156';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224135156';
+import { REGULAMENTO } from './regulamento.js?v=20261224135156';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224135156';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224135156';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -197,9 +197,9 @@ async function carregar() {
   S.fresp = fr.error ? null : fr.data;   // null = tabela ainda não existe: a pergunta não aparece
   S.tresp = tr.error ? null : tr.data;
   S.aceites = at.error ? null : at.data;
-  // versão de teste: mostra os grupos já como ficam no ano que vem (só na tela, o banco não muda)
+  // mostra os grupos já como ficam no ano que vem (só na tela, o banco muda quando a temporada começar)
+  const P = planoTemporada(proxTemporada());
   if (/\/ranking-teste\//.test(location.pathname)) {
-    const P = planoTemporada(proxTemporada());
     // simulação do começo do ano que vem (Admin › prévia): pontos de partida e posições já como no 1º dia do 2027
     let sim = false; try { sim = localStorage.getItem('sim-temporada') === '1'; } catch (e) { /* sem simulação */ }
     if (sim && Number(S.config.temporada) < proxTemporada()) {
@@ -207,8 +207,8 @@ async function carregar() {
       S.jogadores.forEach((j) => { if (ini[j.id]) CAMPOS_PONTOS.forEach((c) => { j[c] = ini[j.id][c]; }); else if (P.nao.has(j.id)) j.ativo = false; });
       S.simTemporada = proxTemporada();
     }
-    S.jogadores.forEach((j) => { if (P.mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = P.mud[j.id]; } });
-  }   // aceite da política/termos por temporada (null = ainda não ativado no banco)
+  }
+  S.jogadores.forEach((j) => { if (P.mud[j.id]) { j.grupoOrig = j.grupo; j.grupo = P.mud[j.id]; } });   // aceite da política/termos por temporada (null = ainda não ativado no banco)
   S.tinsc = ti.error ? null : ti.data;   // inscrições dos torneios (null = ainda não ativado no banco)   // respostas "vou continuar no ranking do ano que vem" (null = ainda não ativado no banco)
   aquecerFotos();
   S.jogos = jogos;
