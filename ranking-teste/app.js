@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224113130';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113130';
-import { REGULAMENTO } from './regulamento.js?v=20261224113130';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113130';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113130';
+import * as M from './motor.js?v=20261224113459';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113459';
+import { REGULAMENTO } from './regulamento.js?v=20261224113459';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113459';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113459';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -845,7 +845,8 @@ function noticiasPneus() {
 // notícias do Finals pra faixa: chamada, resultados (do último gravado pro primeiro), próximos jogos decisivos e campeões
 function noticiasFinals() {
   const ano = anoFinals(), fzs = S.finals.filter((f) => f.ano === ano);
-  if (!fzs.length || S.mesAtual) return [];
+  // depois do dia da final, os campeões ficam só no carrossel (e no ícone Campeões)
+  if (!fzs.length || S.mesAtual || new Date() >= fimFinals(ano)) return [];
   const nome = (id) => (porId(id) || {}).nome || '?', R = 'faixa-fin', out = [];
   const fase = (g) => (g.fase === 'final' ? 'FINAL' : g.fase === 'semi' ? 'SEMIFINAL' : 'FASE DE GRUPOS');
   const andamento = fzs.filter((f) => f.fase !== 'encerrado');
