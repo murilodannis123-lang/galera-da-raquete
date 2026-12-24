@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224103540';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224103540';
-import { REGULAMENTO } from './regulamento.js?v=20261224103540';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224103540';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224103540';
+import * as M from './motor.js?v=20261224104322';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224104322';
+import { REGULAMENTO } from './regulamento.js?v=20261224104322';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224104322';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224104322';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2020,6 +2020,40 @@ function telaAdmin() {
 async function backup(motivo) { const r = await sb.rpc('fazer_backup', { p_motivo: motivo }); if (r.error) throw new Error('Não consegui fazer o backup antes: ' + r.error.message); }
 const dataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 // ---------- atalhos da coordenação na Pontuação: tocar no nome (ou arrastar a linha pra direita) ----------
+// coordenação edita à mão a posição no Dynamics e os pontos de um jogador (faz backup antes)
+const CAMPOS_EDITAR = [['tp', 'Pontos'], ['vi', 'Vitórias'], ['de', 'Derrotas'], ['sp', 'Sets pró'], ['sc', 'Sets contra'], ['gp', 'Games pró'], ['gc', 'Games contra']];
+function formEditarPontos(j) {
+  const l = listaGeral(), pos = l.findIndex((x) => x.id === j.id) + 1;
+  const campo = (n, rot, v, max) => `<label class="rot" style="font-size:12px">${rot}<input class="campo" name="${n}" type="number" inputmode="numeric" min="${n === 'pos' ? 1 : 0}"${max ? ` max="${max}"` : ''} step="1" value="${v ?? 0}" style="height:44px"></label>`;
+  return `<b style="font-size:15px">Editar posição e pontos</b>
+    ${campo('pos', `Posição no Dynamics (1 a ${l.length})`, pos, l.length)}
+    <span class="dica" data-dica-pos style="margin-top:-4px"></span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${CAMPOS_EDITAR.map(([c, rot]) => campo(c, rot, j[c])).join('')}</div>
+    <span class="dica">A Pontuação ordena pelos pontos (depois V/D, sets e games). A posição no Dynamics é a ordem dos confrontos e do desempate. Antes de salvar o app faz um backup.</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" type="button" data-f="voltar">Voltar</button><button class="btn btn-roxo" type="button" data-f="salvarPts">Salvar</button></div>`;
+}
+function dicaPosicao(d, j) {
+  const el = d.querySelector('[data-dica-pos]'), inp = d.querySelector('[name="pos"]'); if (!el || !inp) return;
+  const l = listaGeral().filter((x) => x.id !== j.id), p = Math.max(1, Math.min(Number(inp.value) || 1, l.length + 1));
+  const cima = l[p - 2], baixo = l[p - 1];
+  el.innerHTML = `Na ${p}ª posição fica ${cima ? `abaixo de <b>${esc(cima.nome)}</b> (${cima.tp} pts)` : 'em 1º'}${baixo ? ` e acima de <b>${esc(baixo.nome)}</b> (${baixo.tp} pts)` : ', em último'}.`;
+}
+function lerEditarPontos(d) {
+  const v = {}; let erro = '';
+  d.querySelectorAll('input[name]').forEach((inp) => { const n = Number(inp.value); if (inp.value === '' || !Number.isInteger(n) || n < 0) erro = 'Use só números inteiros (0 ou mais).'; v[inp.name] = n; });
+  if (!erro && v.pos < 1) erro = 'A posição começa no 1.';
+  if (erro) { toast(erro); return null; }
+  return v;
+}
+async function salvarEdicaoJogador(j, v) {
+  await backup('antes de editar ' + j.nome);
+  // reordena o Dynamics: tira o jogador e coloca na posição escolhida; grava ele (pontos novos) e quem mudou de número
+  const novo = { ...j, ...Object.fromEntries(CAMPOS_EDITAR.map(([c]) => [c, v[c]])) };
+  const l = listaGeral().filter((x) => x.id !== j.id), p = Math.max(1, Math.min(v.pos, l.length + 1));
+  l.splice(p - 1, 0, novo);
+  const grava = l.map((x, i) => ({ ...x, posicao: i + 1 })).filter((x, i) => x.id === j.id || l[i].posicao !== i + 1);
+  await salvarPontos(grava);
+}
 function abrirOpcoesJogador(id) {
   if (!S.eu || !S.eu.admin) return;
   const j = porId(id); if (!j || document.querySelector('.folha-adm')) return;
@@ -2030,23 +2064,28 @@ function abrirOpcoesJogador(id) {
   d.className = 'folha-adm'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Opções para ' + j.nome);
   const pintar = (confirmar) => {
     d.innerHTML = `<div class="folha-adm-c"><div style="display:flex;align-items:center;gap:10px">${avatar(j, 44)}<div style="min-width:0"><b class="cond" style="font-size:20px">${esc(j.nome)}</b><div class="dica">Grupo ${esc(j.grupo || '–')} · ${j.standby ? 'em standby' : 'jogando'}</div></div></div>
-      ${confirmar ? `<p style="font-size:14px;margin:4px 0 0"><b>Tirar ${esc(j.nome)} do ranking?</b> Ele some da Pontuação e dos próximos jogos. Dá pra voltar depois em Admin → Jogadores → "Voltar ao ranking".</p>
+      ${confirmar === 'editar' ? formEditarPontos(j)
+      : confirmar ? `<p style="font-size:14px;margin:4px 0 0"><b>Tirar ${esc(j.nome)} do ranking?</b> Ele some da Pontuação e dos próximos jogos. Dá pra voltar depois em Admin → Jogadores → "Voltar ao ranking".</p>
         ${comPlacar ? '<p class="erro" style="font-size:13px;margin:0">Ele já tem placar neste mês: tirando agora, esse jogo deixa de contar (inclusive pro adversário). O ideal é tirar depois de encerrar o mês.</p>' : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" type="button" data-f="voltar">Voltar</button><button class="btn btn-roxo" type="button" style="background:var(--verm)" data-f="tirar">Tirar do ranking</button></div>`
       : `${perguntaFinals(j.grupo) ? `<div class="fin-adm"><b style="font-size:14px">Finals ${anoRanking()}: ${(() => { const r = respFinals(j.id); return !r ? 'ainda não respondeu' : r.vai ? 'vai jogar' : 'não vai jogar'; })()}</b>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><button class="btn btn-linha" type="button" data-f="finSim">Vai</button><button class="btn btn-linha" type="button" style="color:var(--verm)" data-f="finNao">Não vai</button><button class="btn btn-linha" type="button" data-f="finLimpa">Sem resposta</button></div></div>` : ''}
         <button class="btn btn-roxo" type="button" data-f="standby">${j.standby ? 'Tirar do standby' : 'Colocar em standby'}</button>
         <span class="dica" style="margin-top:-4px">${j.standby ? 'Volta à classificação e a ter jogo a partir da próxima rodada.' : 'Sai da classificação e fica sem jogo a partir da próxima rodada (regra 8.2). Se o jogo deste mês ainda não tem placar, vira WO pro adversário.'}</span>
+        ${j.ativo && j.joga ? '<button class="btn btn-linha" type="button" data-f="editar">Editar posição e pontos…</button>' : ''}
         <button class="btn btn-linha" type="button" style="color:var(--verm)" data-f="pedir">Tirar do ranking…</button>
         <button class="btn btn-linha" type="button" data-f="fechar">Cancelar</button>`}</div>`;
     const b = d.querySelector('[data-f]'); if (b) b.focus();
   };
   const fechar = () => { d.remove(); document.removeEventListener('keydown', esc1); if (volta && volta.isConnected && volta.focus) volta.focus(); };
   const esc1 = (e) => { if (e.key === 'Escape') fechar(); };
+  d.addEventListener('input', () => dicaPosicao(d, j));
   d.addEventListener('click', (e) => {
     const f = e.target.closest('[data-f]') && e.target.closest('[data-f]').dataset.f;
     if (e.target === d || f === 'fechar') return fechar();
     if (f === 'pedir') return pintar(true);
+    if (f === 'editar') { if (S.simTemporada) { toast('Volte a ver o ' + anoRanking() + ' (Admin → prévia) antes de editar.'); return; } pintar('editar'); return dicaPosicao(d, j); }
+    if (f === 'salvarPts') { const v = lerEditarPontos(d); if (!v) return; fechar(); comTrava('Salvando…', () => salvarEdicaoJogador(j, v), 'Posição e pontos de ' + j.nome + ' salvos.'); return; }
     if (f === 'voltar') return pintar(false);
     if (f === 'standby') { fechar(); comTrava('', async () => { const wo = await mudarStandby(j, !j.standby); toast(msgStandby(j.nome, !j.standby, wo)); }, ''); }
     if (f === 'finSim' || f === 'finNao') { fechar(); const vai = f === 'finSim'; comTrava('', async () => { const r = await sb.from('finals_resposta').upsert({ ano: anoRanking(), jogador: j.id, vai, respondido_em: new Date().toISOString(), marcado_por_admin: true }); if (r.error) throw r.error; }, j.nome + (vai ? ' vai jogar o Finals.' : ' não vai ao Finals: o próximo do ranking entra.')); }
