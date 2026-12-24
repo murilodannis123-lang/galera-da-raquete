@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224110645';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224110645';
-import { REGULAMENTO } from './regulamento.js?v=20261224110645';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224110645';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224110645';
+import * as M from './motor.js?v=20261224111255';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224111255';
+import { REGULAMENTO } from './regulamento.js?v=20261224111255';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224111255';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224111255';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1827,12 +1827,23 @@ function heroFinal(ano, grupo, g) {
 }
 // campeões do Finals de anos anteriores (passados pela coordenação): { ano: { A: 'Nome', B: 'Nome', C: 'Nome' } }
 // o ano atual vem sozinho dos jogos do app
-const CAMPEOES_FINALS = {};
+// campeões dos anos anteriores (null = ninguém lembra: aparece o "nos ajude a lembrar")
+const CAMPEOES_FINALS = { 2025: { A: 'Eduardo Mancino', B: null, C: null }, 2024: { A: 'Dannis', B: null, C: null } };
 const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr 1.25fr">
     ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}<button class="aba" role="tab" aria-selected="${aba === 'campeoes'}" data-acao="abaFin" data-v="campeoes">🏆 CAMPEÕES</button></div>`;
 // aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
 // campeão do ranking (Dynamics) de cada ano: 1º do geral no fim da temporada
-const CAMPEOES_RANKING = { 2026: 'Eduardo Mancino' };
+const CAMPEOES_RANKING = { 2026: 'Eduardo Mancino', 2025: 'Eduardo Mancino', 2024: 'Gerson' };
+// acha o jogador pelo nome (todas as palavras, sem acento) pra puxar a foto; se não achar, só o nome
+const jogPorNome = (n) => { const alvo = semAcento(n).split(/\s+/).filter(Boolean); return S.jogadores.find((x) => alvo.every((w) => semAcento(x.nome).split(/\s+/).includes(w))) || { nome: n }; };
+// anos anteriores: Finals A/B/C + campeão do ranking; quem não sabemos vira um pedido de ajuda pro WhatsApp da coordenação
+function campeoesAntigos(atual) {
+  const anos = [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING)].map(Number))].filter((a) => a !== atual).sort((a, b) => b - a);
+  const ajuda = (txt, a, g) => `<button type="button" class="camp-ajuda" data-acao="ajudaCamp" data-v="${a}|${g}">${txt}<small>Nos ajude a lembrar · toque aqui se souber</small></button>`;
+  const linha = (rot, nome, a, g) => `<div class="camp-linha"><span class="camp-g cond">${rot}</span>${nome ? avatar(jogPorNome(nome), 40) : '<span class="camp-tr camp-q" aria-hidden="true">?</span>'}<span class="camp-nm">${nome ? `<b>${esc(jogPorNome(nome).nome)}</b>` : ajuda('<b>?</b>', a, g)}</span></div>`;
+  return anos.map((a) => { const f = CAMPEOES_FINALS[a] || {};
+    return `<section class="camp-ano"><b class="cond camp-tit">${a}</b>${['A', 'B', 'C'].map((g) => linha('FINALS ' + g, f[g], a, g)).join('')}${a in CAMPEOES_RANKING ? linha('RANKING', CAMPEOES_RANKING[a], a, 'ranking') : ''}</section>`; }).join('');
+}
 // Hall dos Campeões (ícone dourado do menu): campeões do Finals do ano em destaque e os dos anos anteriores
 function telaCampeoes() {
   const ano = anoFinals();
@@ -1840,15 +1851,13 @@ function telaCampeoes() {
     return `<div class="hall-card${j ? '' : ' hall-vazio'}"><span class="hall-g cond">GRUPO ${g}</span>
       <span class="hall-foto">${j ? avatar(j, 76) : `<span class="hall-tr">${TROFEU(40)}</span>`}</span>
       <b class="hall-nm">${j ? esc(j.nome) : final ? esc(nomeCurto(porId(final.jogador_a)) + ' x ' + nomeCurto(porId(final.jogador_b))) : 'a definir'}</b>${vice ? `<small class="hall-vice">vice: ${esc(vice.nome)}</small>` : ''}</div>`; };
-  const anos = Object.keys(CAMPEOES_FINALS).map(Number).filter((a) => a !== ano).sort((a, b) => b - a);
-  const porNome = (n) => S.jogadores.find((j) => j.nome.trim().toLowerCase() === String(n).trim().toLowerCase()) || { nome: n };
-  const antigos = anos.map((a) => `<section class="camp-ano"><b class="cond camp-tit">FINALS ${a}</b>${['A', 'B', 'C'].filter((g) => CAMPEOES_FINALS[a][g]).map((g) => `<div class="camp-linha"><span class="camp-g cond">GRUPO ${g}</span>${avatar(porNome(CAMPEOES_FINALS[a][g]), 40)}<span class="camp-nm"><b>${esc(CAMPEOES_FINALS[a][g])}</b></span></div>`).join('')}</section>`).join('');
+  const antigos = campeoesAntigos(ano);
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return voltar('Campeões', 'Finals · Galera da Raquete') + `
   <div class="hall"><span class="hall-luz" aria-hidden="true"></span>
     <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="cond hall-tit">CAMPEÕES</b><small class="hall-sub">FINALS ${ano}</small></div>
     <div class="hall-podio">${['A', 'B', 'C'].map(card).join('')}</div>
-    ${CAMPEOES_RANKING[ano] ? (() => { const alvo = semAcento(CAMPEOES_RANKING[ano]).toLowerCase().split(/\s+/), j = S.jogadores.find((x) => alvo.every((w) => semAcento(x.nome).toLowerCase().split(/\s+/).includes(w))) || { nome: CAMPEOES_RANKING[ano] }; return `<div class="hall-rk">${avatar(j, 64)}<span class="hall-rk-tx"><small class="hall-g cond">CAMPEÃO DO RANKING ${ano}</small><b class="hall-rk-nm">${esc(j.nome)}</b><small class="hall-vice">1º lugar no Dynamics</small></span><span class="hall-rk-taca">${TROFEU(40)}</span></div>`; })() : ''}</div>
+    ${CAMPEOES_RANKING[ano] ? (() => { const j = jogPorNome(CAMPEOES_RANKING[ano]); return `<div class="hall-rk">${avatar(j, 64)}<span class="hall-rk-tx"><small class="hall-g cond">CAMPEÃO DO RANKING ${ano}</small><b class="hall-rk-nm">${esc(j.nome)}</b><small class="hall-vice">1º lugar no Dynamics</small></span><span class="hall-rk-taca">${TROFEU(40)}</span></div>`; })() : ''}</div>
   <div class="conteudo">${antigos || '<p class="dica" style="text-align:center">Os campeões dos anos anteriores entram aqui em breve.</p>'}</div>`;
 }
 function telaCampeoesFinals() {
@@ -1862,9 +1871,7 @@ function telaCampeoesFinals() {
     return linha('GRUPO ' + g, null, null, 'a definir'); }).join('');
   const jogada = ['A', 'B', 'C'].some((g) => { const { final } = dadosFinals(ano, g); return final && final.sets; });
   const quando = DATA_FINAL[ano] ? `${DIA_FINAL[ano] ? DIA_FINAL[ano].toLowerCase() + ', ' : ''}${DATA_FINAL[ano]}` : '';
-  const anos = Object.keys(CAMPEOES_FINALS).map(Number).filter((a) => a !== ano).sort((a, b) => b - a);
-  const porNome = (n) => S.jogadores.find((j) => j.nome.trim().toLowerCase() === String(n).trim().toLowerCase()) || { nome: n };
-  const antigos = anos.map((a) => `<section class="camp-ano"><b class="cond camp-tit">FINALS ${a}</b>${['A', 'B', 'C'].filter((g) => CAMPEOES_FINALS[a][g]).map((g) => linha('GRUPO ' + g, porNome(CAMPEOES_FINALS[a][g]))).join('')}</section>`).join('');
+  const antigos = campeoesAntigos(ano);
   return `<div class="conteudo">
     <section class="camp-ano camp-atual"><b class="cond camp-tit">FINALS ${ano}</b>${!jogada && quando ? `<small class="camp-sub">Final ${esc(quando)}${HORA_FINAL[ano] ? ' de manhã' : ''}</small>` : ''}${atual}</section>
     ${antigos || '<p class="dica" style="text-align:center">Os campeões dos anos anteriores aparecem aqui.</p>'}
@@ -3255,6 +3262,7 @@ const ACOES = {
   desfazerWo: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_de: null }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; }, 'WO desfeito.'),
   woResp: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_status: el.dataset.v }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; },
     el.dataset.v === 'anulado' ? 'WO contestado: 0 pontos pros dois.' : 'WO aceito.'),
+  ajudaCamp: (el) => { const [a, g] = el.dataset.v.split('|'), u = zap(S.config.fale_conosco || '5519997781210', g === 'ranking' ? `Oi! Sei quem foi o campeão do ranking ${a}: ` : `Oi! Sei quem foi o campeão do Finals ${a} do Grupo ${g}: `); if (u) abrirZap(u); },
   convidarZap: (el) => enviarConvite(porId(el.dataset.id)),
   seqConvite: () => { const c = convidados(); S.seqConv = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby) && j.celular && !c[j.id]).sort((a, b) => a.nome.localeCompare(b.nome)).map((j) => j.id); render(); },
   seqProx: () => { if (S.seqConv && S.seqConv.length) enviarConvite(porId(S.seqConv[0])); },
