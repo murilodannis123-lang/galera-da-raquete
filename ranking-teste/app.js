@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224122729';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224122729';
-import { REGULAMENTO } from './regulamento.js?v=20261224122729';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224122729';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224122729';
+import * as M from './motor.js?v=20261224132717';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224132717';
+import { REGULAMENTO } from './regulamento.js?v=20261224132717';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224132717';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224132717';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1879,21 +1879,23 @@ function hallCampeoes() {
     if (c.tipo === 'ajuda') return `<button type="button" class="hall-rk hall-vazio" data-acao="ajudaCamp" data-v="${a}|ranking"><span class="hall-tr hall-q" style="width:64px;height:64px">?</span><span class="hall-rk-tx">${tit}<b class="hall-rk-nm">?</b><small class="hall-ajuda">Nos ajude a lembrar · toque se souber</small></span></button>`;
     return `<div class="hall-rk">${avatar(c.j, 64)}<span class="hall-rk-tx">${tit}<b class="hall-rk-nm">${esc(c.j.nome)}</b><small class="hall-vice">1º lugar no Dynamics</small></span><span class="hall-rk-taca">${TROFEU(40)}</span></div>`;
   };
-  const bloco = (a, grupos, ranking) => `<section class="hall-sec"><b class="cond hall-ano">FINALS ${a}</b>
+  const bloco = (a, grupos, ranking, tipo) => `<section class="hall-sec hall-${tipo || 'antigo'}" id="hall-${a}"><div class="hall-ano"><small class="cond">${tipo === 'atual' ? 'CAMPEÕES DO ANO' : tipo === 'prox' ? 'PRÓXIMOS CAMPEÕES' : 'LENDAS DE'}</small><b>${a}</b></div>
     <div class="hall-podio">${['A', 'B', 'C'].map((g) => card(g, grupos[g])).join('')}</div>${ranking ? rk(a, ranking) : ''}</section>`;
   // ano atual: dos jogos do app (sem final jogada: os finalistas)
   const atual = Object.fromEntries(['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null;
     return [g, v ? { j: porId(v), vice: porId(v === final.jogador_a ? final.jogador_b : final.jogador_a) } : { txt: final ? nomeCurto(porId(final.jogador_a)) + ' x ' + nomeCurto(porId(final.jogador_b)) : 'a definir' }]; }));
   const doNome = (a, n) => (n ? { j: jogPorNome(n) } : { tipo: 'ajuda', ano: a });
-  const antigos = [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING)].map(Number))].filter((a) => a < ano).sort((a, b) => b - a)
+  const anosAnt = [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING)].map(Number))].filter((a) => a < ano).sort((a, b) => b - a);
+  const antigos = anosAnt
     .map((a) => { const f = CAMPEOES_FINALS[a] || {}; return bloco(a, Object.fromEntries(['A', 'B', 'C'].map((g) => [g, doNome(a, f[g])])), a in CAMPEOES_RANKING ? doNome(a, CAMPEOES_RANKING[a]) : null); }).join('');
   const voce = { tipo: 'voce' };
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return `<div class="hall"><span class="hall-luz" aria-hidden="true"></span>
     <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="hall-tit">Lendas do Portal</b><small class="hall-sub">CAMPEÕES · GALERA DA RAQUETE</small></div>
-    ${bloco(ano, atual, CAMPEOES_RANKING[ano] ? { j: jogPorNome(CAMPEOES_RANKING[ano]) } : null)}
-    ${bloco(ano + 1, { A: voce, B: voce, C: voce }, voce)}
-    ${antigos}</div>`;
+    <nav class="hall-anos" aria-label="Anos">${[ano, ...anosAnt, ano + 1].map((a) => `<button type="button" class="hall-chip${a === ano ? ' on' : ''}" data-acao="hallAno" data-v="${a}">${a}${a > ano ? ' ✨' : ''}</button>`).join('')}</nav>
+    ${bloco(ano, atual, CAMPEOES_RANKING[ano] ? { j: jogPorNome(CAMPEOES_RANKING[ano]) } : null, 'atual')}
+    ${antigos}
+    ${bloco(ano + 1, { A: voce, B: voce, C: voce }, voce, 'prox')}</div>`;
 }
 function telaCampeoes() { return voltar('Lendas do Portal', 'Campeões · Galera da Raquete') + hallCampeoes(); }
 function telaCampeoesFinals() { return hallCampeoes(); }
@@ -3324,6 +3326,8 @@ const ACOES = {
     el.dataset.v === 'anulado' ? 'WO contestado: 0 pontos pros dois.' : 'WO aceito.'),
   ajudaCamp: (el) => { const [a, g] = el.dataset.v.split('|'), u = zap(S.config.fale_conosco || '5519997781210', g === 'ranking' ? `Oi! Sei quem foi o campeão do ranking ${a}: ` : `Oi! Sei quem foi o campeão do Finals ${a} do Grupo ${g}: `); if (u) abrirZap(u); },
   editarJog: (el) => abrirOpcoesJogador(el.dataset.id, 'editar'),
+  hallAno: (el) => { const sec = document.getElementById('hall-' + el.dataset.v); if (sec) sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    document.querySelectorAll('.hall-chip').forEach((b) => b.classList.toggle('on', b === el)); },
   convidarZap: (el) => enviarConvite(porId(el.dataset.id)),
   seqConvite: () => { const c = convidados(); S.seqConv = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby) && j.celular && !c[j.id]).sort((a, b) => a.nome.localeCompare(b.nome)).map((j) => j.id); render(); },
   seqProx: () => { if (S.seqConv && S.seqConv.length) enviarConvite(porId(S.seqConv[0])); },
