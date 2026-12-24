@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224105553';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224105553';
-import { REGULAMENTO } from './regulamento.js?v=20261224105553';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224105553';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224105553';
+import * as M from './motor.js?v=20261224105911';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224105911';
+import { REGULAMENTO } from './regulamento.js?v=20261224105911';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224105911';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224105911';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2747,7 +2747,7 @@ function adminRespostasTemporada() {
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Ranking ${T} · quem continua</b>
     <span class="dica">Só a coordenação vê esta lista. Ao iniciar a temporada ${T}, só sai quem disse que não vai (pode pedir pra voltar depois); quem não respondeu continua no ranking. Use o WhatsApp pra cobrar a resposta. Os novos que você aprovar agora já entram como confirmados. "Sem termo": confirmado sem ter aceitado a política e os termos (o app pede quando ele abrir).</span>
     ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'))}
-    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! Você vai continuar no ranking ' + T + '? Responde lá no app do ranking: é só tocar em SIM, VAMOS!!!!'); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); })}
+    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! 🎾 Você vai continuar no ranking ' + T + '? O ranking começa dia 1º de janeiro e a gente quer saber se você está dentro!\n\nResponde lá no app: é só tocar em *SIM, VAMOS!!!!* (leva 10 segundos).\n\nAinda não baixou o app ou não lembra como entrar? É só abrir este link e seguir o passo a passo:\n👉 ' + LINK_BAIXAR); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); })}
     ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'))}
   </section>`;
 }
