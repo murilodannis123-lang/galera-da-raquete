@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224115532';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224115532';
-import { REGULAMENTO } from './regulamento.js?v=20261224115532';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224115532';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224115532';
+import * as M from './motor.js?v=20261224120640';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224120640';
+import { REGULAMENTO } from './regulamento.js?v=20261224120640';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224120640';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224120640';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1066,7 +1066,7 @@ async function telaJogos() {
     ${S.eu.admin && idx === 0 && (S.mesAtual || (() => { const u = S.meses.map((m) => m.id).sort().pop() || ''; return !/-10$/.test(u) || Number(S.config.temporada) > Number(u.slice(0, 4)); })()) ? painelMes(true) : ''}
     ${jogos.length ? BUSCA('Buscar jogador…') + NADA : ''}
     ${jogos.map((g) => { const a = porId(g.jogador_a), b = porId(g.jogador_b), v = vencedor(g); return `
-      <div class="card" ${dn(a && a.nome, b && b.nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px">
+      <div class="card${g.jogador_a === S.eu.id || g.jogador_b === S.eu.id ? ' prev-meu' : ''}" ${dn(a && a.nome, b && b.nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px">
         ${b ? `<div class="confronto">
           <div class="p${v === g.jogador_a ? ' v' : ''}">${avatar(a, 44)}<span class="nm"><span>${esc(a && a.nome)}${BOLINHA(g.jogador_a, g)}</span><small>${geral[g.jogador_a] ? geral[g.jogador_a] + 'º lugar' : ''}</small>${v === g.jogador_a ? VENCEU : ''}</span></div>
           <span class="vs-mini" role="img" aria-label="contra"><span class="vs-txt" aria-hidden="true">VS</span></span>
@@ -2018,7 +2018,7 @@ function painelMes(compacto) {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="cancelarRodar">Segurar mês</button><button class="btn btn-roxo" data-acao="rodar">Confirmar</button></div></div>`
         : `<button class="btn btn-roxo" data-acao="pedirRodar">Encerrar ${nomeMes(mes.id)} e calcular os pontos</button><span class="dica">Os jogos de ${nomeMes(mes.id)} estão valendo. Só encerre depois do prazo (último dia do mês): aí os pontos entram no ranking e você pode abrir o próximo mês. Nada encerra sozinho.</span>`}`
       : `<label class="rot">Mês<input class="campo" id="novoMes" type="month" value="${sugestao}"></label><button class="btn btn-roxo" data-acao="abrirMes">Abrir mês e gerar confrontos</button>`}
-    ${compacto ? '<span class="dica" style="font-size:11px">Só a coordenação vê este quadro. O resto fica em Admin.</span>' : ''}</section>`;
+    ${compacto ? '<span class="dica" style="font-size:11px">Só a coordenação vê este quadro. O resto fica em Admin.</span>' : ''}${cardDesfazerTemporada()}</section>`;
 }
 function telaAdmin() {
   if (!S.eu.admin) return voltar('Admin') + '<div class="conteudo"><p class="erro">Área só da coordenação.</p></div>';
@@ -2737,7 +2737,7 @@ async function iniciarTemporada(T) {
   // quem disse que não vai sai do ranking; o resto (confirmou ou ainda não respondeu) começa a temporada
   const P = planoTemporada(T), lista = P.ordem, saem = todos.filter((j) => nao.has(j.id));
   if (!lista.length) throw new Error('Ninguém no ranking ' + T + '.');
-  const copia = todos.map(({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao }) => ({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao }));
+  const copia = todos.map(({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao, standby, grupo }) => ({ id, nome, tp, vi, de, sp, sc, gp, gc, posicao, standby: !!standby, grupo }));
   let r = await sb.from('config').delete().eq('chave', 'backup_temporada_' + (T - 1)); if (r.error) throw r.error;
   r = await sb.from('config').insert({ chave: 'backup_temporada_' + (T - 1), valor: copia }); if (r.error) throw r.error;
   const fora = new Set(saem.map((j) => j.id));
@@ -2747,6 +2747,35 @@ async function iniciarTemporada(T) {
   for (const [id, g] of Object.entries(P.mud)) { if (fora.has(id)) continue; const u = await sb.from('jogadores').update({ grupo: g }).eq('id', id); if (u.error) throw u.error; }
   r = await sb.from('config').delete().eq('chave', 'temporada'); if (r.error) throw r.error;
   r = await sb.from('config').insert({ chave: 'temporada', valor: T }); if (r.error) throw r.error;
+}
+// desfaz o início da temporada (enquanto janeiro não tem placar nem WO): volta pontos, posições, grupos e quem saiu, pela cópia guardada
+const podeDesfazerTemporada = () => { const T = Number(S.config.temporada) || 0, jan = T + '-01';
+  if (!T || S.meses.some((m) => m.id > jan) || !S.meses.some((m) => Number(m.id.slice(0, 4)) === T - 1)) return 0;
+  if (S.mesAtual && S.mesAtual.id === jan && S.jogos.some((g) => g.sets || g.wo_de)) return 0;
+  return S.meses.some((m) => m.id === jan && m.status !== 'aberto') ? 0 : T; };
+async function desfazerTemporada(T) {
+  const jan = T + '-01';
+  if (S.meses.some((m) => m.id > jan)) throw new Error('Já tem mês depois de janeiro: não dá pra desfazer o início.');
+  const temJan = S.meses.some((m) => m.id === jan);
+  if (temJan && (await jogosDoMes(jan, true)).some((g) => g.sets || g.wo_de)) throw new Error('Janeiro já tem placar ou WO: não dá pra desfazer o início.');
+  const { data, error } = await sb.from('config').select('valor').eq('chave', 'backup_temporada_' + (T - 1)).maybeSingle(); if (error) throw error;
+  const copia = data && Array.isArray(data.valor) ? data.valor : null;
+  if (!copia || !copia.length) throw new Error('Não achei a cópia do ranking ' + (T - 1) + ' guardada no início da temporada.');
+  await backup('antes de desfazer o início da temporada ' + T);
+  if (temJan) { let r = await sb.from('jogos').delete().eq('mes', jan); if (r.error) throw r.error; r = await sb.from('meses').delete().eq('id', jan); if (r.error) throw r.error; }
+  const porC = Object.fromEntries(copia.map((c) => [c.id, c]));
+  await salvarPontos(copia.filter((c) => porId(c.id)).map((c) => ({ ...porId(c.id), ...c })), { extras: (j) => ({ ativo: true, ...('standby' in porC[j.id] ? { standby: !!porC[j.id].standby } : {}) }) });
+  for (const c of copia) { const j = porId(c.id); if (j && c.grupo && j.grupo !== c.grupo) { const u = await sb.from('jogadores').update({ grupo: c.grupo }).eq('id', c.id); if (u.error) throw u.error; } }
+  let r = await sb.from('config').delete().eq('chave', 'temporada'); if (r.error) throw r.error;
+  r = await sb.from('config').insert({ chave: 'temporada', valor: T - 1 }); if (r.error) throw r.error;
+  S.jogosPorMes = {}; S.mesVer = null; S.verPrevia = true;
+}
+function cardDesfazerTemporada() {
+  const T = podeDesfazerTemporada(); if (!T) return '';
+  return S.admin.desfazerTemp ? `<section class="card" style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--verm)"><b class="cond" style="font-size:18px">Desfazer o início da temporada ${T}?</b>
+      <span class="dica">Volta tudo como estava no fim de ${T - 1}: pontos, posições, grupos e quem tinha saído.${S.meses.some((m) => m.id === T + '-01') ? ` Janeiro sai e os confrontos são apagados (nenhum tem placar).` : ''} Antes o app faz um backup. Depois é só apertar "Iniciar temporada ${T}" de novo.</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="desfazerTempCancelar">Voltar</button><button class="btn btn-roxo" style="background:var(--verm)" data-acao="desfazerTemp" data-v="${T}">Desfazer</button></div></section>`
+    : `<button class="btn btn-linha" style="color:var(--verm)" data-acao="desfazerTempPedir">↺ Desfazer o início da temporada ${T}</button><span class="dica" style="margin-top:-6px">Só enquanto ninguém lançou placar nem WO em janeiro.</span>`;
 }
 // último mês encerrado pode ser reaberto pra corrigir placar esquecido; depois é só encerrar de novo
 function cardReabrir() {
@@ -3259,6 +3288,9 @@ const ACOES = {
   }, ''),
   fecharLembrete: () => { try { localStorage.setItem('lembrete-senha', String(Date.now())); } catch (e) { /* ok */ } render(); },
   removerFoto: () => comTrava('', async () => { const r = await sb.from('jogadores').update({ foto_url: null }).eq('id', S.eu.id); if (r.error) throw r.error; }, 'Foto removida.'),
+  desfazerTempPedir: () => { S.admin.desfazerTemp = true; render(); },
+  desfazerTempCancelar: () => { S.admin.desfazerTemp = false; render(); },
+  desfazerTemp: (el) => comTrava('Desfazendo o início…', async () => { S.admin.desfazerTemp = false; await desfazerTemporada(Number(el.dataset.v)); }, 'Início da temporada desfeito: tudo voltou como no fim do ano.'),
   desfazerMesPedir: () => { S.admin.desfazerMes = true; render(); },
   desfazerMesCancelar: () => { S.admin.desfazerMes = false; render(); },
   desfazerMes: (el) => comTrava('Desfazendo…', async () => {
