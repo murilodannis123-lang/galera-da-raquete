@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224121801';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224121801';
-import { REGULAMENTO } from './regulamento.js?v=20261224121801';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224121801';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224121801';
+import * as M from './motor.js?v=20261224122502';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224122502';
+import { REGULAMENTO } from './regulamento.js?v=20261224122502';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224122502';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224122502';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1890,7 +1890,7 @@ function hallCampeoes() {
   const voce = { tipo: 'voce' };
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return `<div class="hall"><span class="hall-luz" aria-hidden="true"></span>
-    <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="cond hall-tit">LENDAS DO PORTAL</b><small class="hall-sub">CAMPEÕES · GALERA DA RAQUETE</small></div>
+    <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="hall-tit">Lendas do Portal</b><small class="hall-sub">CAMPEÕES · GALERA DA RAQUETE</small></div>
     ${bloco(ano, atual, CAMPEOES_RANKING[ano] ? { j: jogPorNome(CAMPEOES_RANKING[ano]) } : null)}
     ${bloco(ano + 1, { A: voce, B: voce, C: voce }, voce)}
     ${antigos}</div>`;
