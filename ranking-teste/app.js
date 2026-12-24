@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224104322';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224104322';
-import { REGULAMENTO } from './regulamento.js?v=20261224104322';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224104322';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224104322';
+import * as M from './motor.js?v=20261224104855';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224104855';
+import { REGULAMENTO } from './regulamento.js?v=20261224104855';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224104855';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224104855';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1035,6 +1035,7 @@ async function telaJogos() {
   </div>
   <div class="conteudo">
     ${S.verMeses && S.finals.some((f) => f.ano === anoRanking()) && !S.mesAtual ? '<button type="button" class="btn btn-roxo" data-acao="verMeses" data-v="0">🏆 Voltar pro Finals</button>' : ''}
+    ${idx === 0 ? cardPreviaJaneiro() : ''}
     ${S.eu.admin && idx === 0 && (S.mesAtual || (() => { const u = S.meses.map((m) => m.id).sort().pop() || ''; return !/-10$/.test(u) || Number(S.config.temporada) > Number(u.slice(0, 4)); })()) ? painelMes(true) : ''}
     ${jogos.length ? BUSCA('Buscar jogador…') + NADA : ''}
     ${jogos.map((g) => { const a = porId(g.jogador_a), b = porId(g.jogador_b), v = vencedor(g); return `
@@ -1926,6 +1927,18 @@ function telaRegulamento() {
 }
 
 // encerrar o mês / abrir o próximo (Admin e tela de Jogos, só coordenação)
+// jogo extra no mês aberto: quem avisou de última hora (entra contra outro sem jogo, contra o standby do mês ou fica de standby)
+function formJogoExtra() {
+  const tem = (id) => S.jogos.some((g) => g.jogador_a === id || g.jogador_b === id);
+  const livres = listaGeral().filter((j) => !j.standby && !tem(j.id)), st = S.jogos.find((g) => !g.jogador_b), stj = st && porId(st.jogador_a);
+  const op = (j, extra) => `<option value="${j.id}">${esc(j.nome)}${extra || ''}</option>`;
+  return `<details style="border-top:1px solid #F0EDF5;padding-top:8px"><summary style="font-weight:700;cursor:pointer">+ Jogo extra (avisou de última hora)</summary>
+    ${livres.length ? `<form data-form="jogoExtra" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <label class="rot">Jogador<select class="campo" name="a">${livres.map((j) => op(j)).join('')}</select></label>
+      <label class="rot">Contra<select class="campo" name="b">${stj ? op(stj, ' (standby do mês)') : ''}${livres.map((j) => op(j)).join('')}<option value="">Sem adversário (standby +25)</option></select></label>
+      <button class="btn btn-roxo" type="submit">Lançar jogo extra</button></form>` : ''}
+    <span class="dica">${livres.length ? 'Aparecem só os do ranking que ainda não têm jogo neste mês.' : 'Todo mundo do ranking já tem jogo neste mês.'} Quem está fora do ranking: Admin → Jogadores → "Voltar ao ranking" e depois volte aqui.</span></details>`;
+}
 function painelMes(compacto) {
   const mes = S.mesAtual;
   const pend = S.jogos.filter((g) => g.jogador_b && !g.sets && !g.wo_de);
@@ -1939,6 +1952,7 @@ function painelMes(compacto) {
       <b class="cond" style="font-size:20px">${mes ? 'Mês em andamento: ' + nomeMes(mes.id) : 'Nenhum mês aberto'}</b>
       ${semNada ? (S.admin.desfazerMes ? `<div class="card" style="border:2px solid var(--verm)"><b>Desfazer a abertura de ${nomeMes(mes.id)}?</b><p class="dica" style="margin:6px 0 10px">Apaga os ${S.jogos.length} confrontos de ${nomeMes(mes.id)} (nenhum tem placar) e o mês volta a ficar fechado. Antes o app guarda uma cópia de segurança.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="desfazerMesCancelar">Voltar</button><button class="btn btn-roxo" style="background:var(--verm)" data-acao="desfazerMes" data-v="${mes.id}">Desfazer</button></div></div>`
         : `<button class="btn ${engano ? 'btn-roxo' : 'btn-linha'}" ${engano ? 'style="background:var(--verm)"' : ''} data-acao="desfazerMesPedir">Desfazer a abertura de ${nomeMes(mes.id)} (aberto por engano)</button>`) : ''}
+      ${mes && !engano ? formJogoExtra() : ''}
       ${mes ? `<span class="dica">${S.jogos.filter((g) => g.sets).length} placares · ${pend.length} pendentes · ${S.jogos.filter((g) => !g.jogador_b).length} standby</span>
         ${S.admin.confirmar ? `<div class="card" style="border:2px solid var(--roxo)"><b>Encerrar ${nomeMes(mes.id)} agora?</b><p class="dica" style="margin:6px 0 10px">Os placares de ${nomeMes(mes.id)} entram nos pontos e ninguém grava mais placar desse mês.</p>
           ${prazo() && prazo().dias !== 'Prazo encerrado' ? `<p class="erro" style="font-size:13px;margin:0 0 10px"><b>Atenção:</b> o prazo dos jogadores só acaba em ${prazo().texto}. Encerrando agora, quem ainda não gravou não consegue mais.</p>` : ''}
@@ -2555,6 +2569,25 @@ async function baixarBackup() {
 }
 // nova temporada (ex.: janeiro): pontos zerados, colocações mantidas, 1º começa com N pontos e o último com 1
 const proxTemporada = () => { const anos = S.meses.map((m) => Number(m.id.slice(0, 4))); return anos.length ? Math.max(...anos) + 1 : ANO(); };
+// prévia dos confrontos de janeiro: muda sozinha (quem sai, quem entra) até a coordenação soltar o início da temporada
+function previaJaneiro() {
+  if (S.mesAtual) return null;
+  const T = proxTemporada(), feita = Number(S.config.temporada) >= T, ult = S.meses.map((m) => m.id).sort().pop();
+  if (!ult || (!feita && (Number(ult.slice(5)) < 10 || new Date() < fimFinals(T - 1)))) return null;
+  const lista = feita ? listaGeral().filter((j) => !j.standby) : M.iniciarTemporada(planoTemporada(T).ordem);
+  return { T, feita, lista, ...M.confrontos(lista) };
+}
+function cardPreviaJaneiro() {
+  const pv = previaJaneiro(); if (!pv) return '';
+  const pos = Object.fromEntries(pv.lista.map((j, i) => [j.id, i + 1])), nm = (id) => esc((porId(id) || {}).nome || '?');
+  const eu = S.eu && S.eu.id, linha = (txt, meu) => `<div style="padding:7px 0;border-top:1px solid #F0EDF5;font-size:14px${meu ? ';background:#F6F2FC;border-radius:8px;padding-left:6px' : ''}">${txt}</div>`;
+  return `<section class="card" style="display:flex;flex-direction:column;gap:6px;border:2px dashed var(--roxo)">
+    <b class="cond" style="font-size:20px">Janeiro ${pv.T} · prévia dos confrontos</b>
+    <span class="dica">Ainda pode mudar: se alguém sair, quem está embaixo sobe e os jogos se ajustam sozinhos. Vale de verdade quando a coordenação soltar o início da temporada.</span>
+    ${pv.pares.map(([a, b]) => linha(`<small class="dica">${pos[a]}º</small> <b>${nm(a)}</b> <span class="dica">×</span> <b>${nm(b)}</b> <small class="dica">${pos[b]}º</small>`, a === eu || b === eu)).join('')}
+    ${pv.standby ? linha(`<small class="dica">${pos[pv.standby]}º</small> <b>${nm(pv.standby)}</b> <span class="tag" style="background:#EFEAF8;color:var(--roxo)">STANDBY +25</span>`, pv.standby === eu) : ''}
+    </section>${S.eu.admin && !pv.feita ? cardTemporada() : ''}`;
+}
 function cardTemporada() {
   if (S.mesAtual) return '';
   const T = proxTemporada(), feita = Number(S.config.temporada) >= T, ult = S.meses.map((m) => m.id).sort().pop();
@@ -2574,6 +2607,7 @@ function cardTemporada() {
       ${falta.length ? `<span class="erro" style="font-size:13px">Finals ${T - 1} ainda não encerrado no grupo ${falta.join(', ')}: encerre antes, senão o bônus não entra.</span>` : ''}
       ${Object.keys(mudancasGrupo(T)).length ? `<span class="dica">Sobem de grupo agora: ${Object.entries(mudancasGrupo(T)).map(([id, g]) => `<b>${esc((S.jogadores.find((x) => x.id === id) || {}).nome || '?')}</b> → ${g}`).join(', ')}.</span>` : ''}
       <span class="dica">Uma cópia dos pontos e das posições de agora (Dynamics ${T - 1}) fica guardada no banco.</span>
+      <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="abrirJan" checked style="width:20px;height:20px;accent-color:var(--roxo)">Já abrir Janeiro ${T} com os confrontos (aí não muda mais)</label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-linha" data-acao="temporadaCancelar">Voltar</button><button class="btn btn-roxo" data-acao="temporada" data-v="${T}">Confirmar</button></div>`
       : `<button class="btn btn-roxo" data-acao="temporadaPedir">Iniciar temporada ${T}</button><span class="dica">Antes, confira as subidas e descidas de grupo (regra 5.3) em Jogadores. Depois é só abrir janeiro e gerar os confrontos.</span>`}
   </section>`;
@@ -2962,7 +2996,8 @@ const ACOES = {
   previaVer: () => { S.admin.previa = true; render(); },
   simTemporada: () => { try { if (S.simTemporada) localStorage.removeItem('sim-temporada'); else localStorage.setItem('sim-temporada', '1'); localStorage.removeItem(CACHE); } catch (e) { /* ok */ } location.reload(); },
   previaFechar: () => { S.admin.previa = false; render(); },
-  temporada: (el) => comTrava('Iniciando a temporada…', async () => { S.admin.temporada = false; await iniciarTemporada(Number(el.dataset.v)); }, 'Temporada ' + el.dataset.v + ' iniciada: pontos de partida lançados.'),
+  temporada: (el) => { if (S.simTemporada) { toast('Volte a ver o ' + (Number(el.dataset.v) - 1) + ' (Admin → prévia) antes de iniciar.'); return; } const T = Number(el.dataset.v), jan = document.getElementById('abrirJan'), abrir = !jan || jan.checked;
+    comTrava('Iniciando a temporada…', async () => { S.admin.temporada = false; await iniciarTemporada(T); if (abrir) { await carregar(); await abrirMes(T + '-01'); } }, 'Temporada ' + T + ' iniciada' + (abrir ? ' e Janeiro aberto com os confrontos.' : ': pontos de partida lançados.')); },
   reabrirPedir: (el) => { S.admin.reabrir = el.dataset.v; render(); },
   reabrirCancelar: () => { S.admin.reabrir = null; render(); },
   reabrir: (el) => comTrava('Reabrindo…', async () => { S.admin.reabrir = null; await reabrirMes(el.dataset.v); }, 'Mês reaberto: corrija o placar e encerre de novo.'),
@@ -3207,6 +3242,16 @@ async function comTrava(espera, fn, ok) {
 }
 
 const FORMS = {
+  jogoExtra: (f) => comTrava('Lançando…', async () => {
+    const mes = S.mesAtual, a = f.a.value, b = f.b.value; if (!mes) throw new Error('Nenhum mês aberto.');
+    if (!a) throw new Error('Escolha o jogador.'); if (a === b) throw new Error('Escolha dois jogadores diferentes.');
+    const st = b && S.jogos.find((g) => !g.jogador_b && g.jogador_a === b), pos = (id) => listaGeral().findIndex((j) => j.id === id);
+    let r;
+    if (st) r = await sb.from('jogos').update({ jogador_b: a, traz_bola: a }).eq('id', st.id).is('jogador_b', null);
+    else if (b) { const [x, y] = [a, b].sort((p, q) => pos(p) - pos(q)); r = await sb.from('jogos').insert({ mes: mes.id, jogador_a: x, jogador_b: y, traz_bola: y }); }
+    else r = await sb.from('jogos').insert({ mes: mes.id, jogador_a: a, jogador_b: null });
+    if (r.error) throw r.error;
+  }, 'Jogo extra lançado.'),
   desafio: (f) => comTrava('Salvando…', async () => {
     const ano = anoDesafio(), atual = S.config['desafio_' + ano] || {}, arq = f.arquivo.files[0];
     let img = atual.img || null;
