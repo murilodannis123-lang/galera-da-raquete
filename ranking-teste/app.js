@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224114315';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224114315';
-import { REGULAMENTO } from './regulamento.js?v=20261224114315';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224114315';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224114315';
+import * as M from './motor.js?v=20261224115532';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224115532';
+import { REGULAMENTO } from './regulamento.js?v=20261224115532';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224115532';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224115532';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2658,7 +2658,7 @@ function cardTemporada() {
   if (new Date() < fimFinals(T - 1)) return `<section class="card" style="display:flex;flex-direction:column;gap:6px"><b class="cond" style="font-size:18px">Temporada ${T}</b><span class="dica">O botão de iniciar a temporada ${T} libera depois da final do Finals, a partir de ${ddmmData(fimFinals(T - 1))}/${T - 1}.</span></section>`;
   return `<section class="card" style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--roxo)"><b class="cond" style="font-size:20px">Temporada ${T}</b>
     ${conf ? `<span class="dica">Zera vitórias, derrotas, sets e games de todo mundo e mantém as colocações. Pontos de partida pela posição (${n} tenistas):</span>
-      ${saemT ? `<span class="erro" style="font-size:13px">${saemT} ${saemT === 1 ? 'jogador disse que não vai e sai' : 'jogadores disseram que não vão e saem'} do ranking.</span>` : ''}
+      ${saemT ? `<span class="erro" style="font-size:13px">${saemT} ${saemT === 1 ? 'jogador sai' : 'jogadores saem'} do ranking: disseram que não vão ou não estavam jogando em ${nomeMes(S.meses[0].id)} (quem não jogou só entra se confirmar).</span>` : ''}
       ${semResp ? `<span class="erro" style="font-size:13px;color:#7A3E0A">${semResp} ainda não ${semResp === 1 ? 'respondeu e entra' : 'responderam e entram'} no ranking ${T}. Confira a lista "Ranking ${T} · quem continua".</span>` : ''}
       <div style="font-size:13px;line-height:1.6">${lista.slice(0, 3).map((j, i) => `${i + 1}º ${esc(j.nome)} → <b>${n - i} pts</b>`).join('<br>')}${n > 4 ? '<br>…' : ''}${n > 3 ? `<br>${n}º ${esc(lista[n - 1].nome)} → <b>1 pt</b>` : ''}</div>
       ${falta.length ? `<span class="erro" style="font-size:13px">Finals ${T - 1} ainda não encerrado no grupo ${falta.join(', ')}: encerre antes, senão o bônus não entra.</span>` : ''}
@@ -2722,8 +2722,14 @@ function cardPreviaTemporada() {
 }
 // quem disse que NÃO vai no ranking T (sai ao iniciar a temporada); quem não respondeu continua (a coordenação vai atrás)
 function naoVaoTemporada(T) {
-  if (!S.tresp) return new Set();
-  return new Set(S.tresp.filter((r) => r.ano === T && r.vai === false).map((r) => r.jogador));
+  const nao = new Set((S.tresp || []).filter((r) => r.ano === T && r.vai === false).map((r) => r.jogador));
+  // também fica de fora quem não estava jogando no último mês do ranking (outubro): só entra se confirmar que vai
+  const ult = S.meses[0];
+  if (!S.mesAtual && ult && Number(ult.id.slice(0, 4)) === T - 1 && S.ultJogos && S.ultJogos.length) {
+    const jogou = new Set(); S.ultJogos.forEach((g) => { jogou.add(g.jogador_a); if (g.jogador_b) jogou.add(g.jogador_b); });
+    listaGeral().forEach((j) => { const r = respTemp(j.id, T); if (!jogou.has(j.id) && !(r && r.vai)) nao.add(j.id); });
+  }
+  return nao;
 }
 async function iniciarTemporada(T) {
   await backup('antes da temporada ' + T);
