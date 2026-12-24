@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224112601';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224112601';
-import { REGULAMENTO } from './regulamento.js?v=20261224112601';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224112601';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224112601';
+import * as M from './motor.js?v=20261224113130';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113130';
+import { REGULAMENTO } from './regulamento.js?v=20261224113130';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113130';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113130';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -629,9 +629,9 @@ function telaInicio() {
     } else corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Você está no Finals!</b><div class="dica">Grupo ${esc(v.grupo)} · Chave ${v.chave} · ${esc(FASES[fz.fase])}</div></div><a class="btn btn-bola" href="#/finals" style="height:44px;padding:0 14px;font-size:13px">Ver jogos</a></div>`;
   } else if (perguntaTemporada()) {
     const t = blocoTemporada(eu, geral); var vsTemp = t.vs;
-    corpo = t.corpo + (campeoes() ? `<div style="padding:0 14px 14px">${cardCampeoes(campeoes())}</div>` : '');
+    corpo = t.corpo;   // campeões só no carrossel e no ícone Campeões
   } else if (!S.mesAtual && campeoes()) {
-    corpo = cardCampeoes(campeoes());
+    corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Temporada ${campeoes().ano} encerrada</b><div class="dica">O ranking ${campeoes().ano + 1} vem aí.</div></div><a class="btn btn-bola" href="#/campeoes" style="height:44px;padding:0 14px;font-size:13px">Ver campeões</a></div>`;
   } else if (!S.mesAtual) {
     const fin = /-1[0-2]$/.test(S.meses[0] ? S.meses[0].id : '') && S.finals.some((f) => f.ano === anoRanking());
     corpo = fin ? `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Época do Finals 🏆</b><div class="dica">O ranking ${anoRanking()} acabou em outubro. Acompanhe os jogos e os resultados do Finals.</div></div><a class="btn btn-bola" href="#/finals" style="height:44px;padding:0 14px;font-size:13px">Ver Finals</a></div>`
