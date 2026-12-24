@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224113459';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113459';
-import { REGULAMENTO } from './regulamento.js?v=20261224113459';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113459';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113459';
+import * as M from './motor.js?v=20261224113831';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113831';
+import { REGULAMENTO } from './regulamento.js?v=20261224113831';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113831';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113831';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1028,6 +1028,15 @@ function telaRanking() {
 }
 
 async function telaJogos() {
+  // prévia de janeiro como uma "página" própria, antes dos meses (seta ‹ volta pros meses encerrados)
+  const pv = previaJaneiro();
+  if (pv && S.verPrevia !== false) return voltar('Jogos do ranking', 'Prévia dos confrontos de janeiro') + `
+  <div style="background:#2A1650;padding:0 16px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff">
+    <button class="ic-btn" data-acao="previaMeses" data-v="0" ${S.meses.length ? '' : 'disabled style="opacity:.3"'} aria-label="Mês anterior">‹</button>
+    <div style="text-align:center"><b class="cond" style="font-size:22px">Janeiro ${pv.T}</b><br><small style="color:var(--bola);font-weight:600">PRÉVIA</small></div>
+    <button class="ic-btn" disabled style="opacity:.3" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="conteudo">${cardPreviaJaneiro()}${S.eu.admin && pv.feita ? painelMes(true) : ''}</div>`;
   const idx = Math.max(0, S.meses.findIndex((m) => m.id === S.mesVer));
   const mes = S.meses[idx];
   const { geral } = posicoes();
@@ -1038,11 +1047,10 @@ async function telaJogos() {
   <div style="background:#2A1650;padding:0 16px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff">
     <button class="ic-btn" data-acao="mesVer" data-v="${idx + 1}" ${idx >= S.meses.length - 1 ? 'disabled style="opacity:.3"' : ''} aria-label="Mês anterior">‹</button>
     <div style="text-align:center"><b class="cond" style="font-size:22px">${mes ? nomeMes(mes.id) : '—'}</b><br><small style="color:var(--bola);font-weight:600">${mes ? (mes.status === 'aberto' ? 'MÊS ATUAL' : 'ENCERRADO') : ''}</small></div>
-    <button class="ic-btn" data-acao="mesVer" data-v="${idx - 1}" ${idx <= 0 ? 'disabled style="opacity:.3"' : ''} aria-label="Próximo mês">›</button>
+    ${idx <= 0 && pv ? '<button class="ic-btn" data-acao="previaMeses" data-v="1" aria-label="Prévia de janeiro">›</button>' : `<button class="ic-btn" data-acao="mesVer" data-v="${idx - 1}" ${idx <= 0 ? 'disabled style="opacity:.3"' : ''} aria-label="Próximo mês">›</button>`}
   </div>
   <div class="conteudo">
     ${S.verMeses && S.finals.some((f) => f.ano === anoRanking()) && !S.mesAtual ? '<button type="button" class="btn btn-roxo" data-acao="verMeses" data-v="0">🏆 Voltar pro Finals</button>' : ''}
-    ${idx === 0 ? cardPreviaJaneiro() : ''}
     ${S.eu.admin && idx === 0 && (S.mesAtual || (() => { const u = S.meses.map((m) => m.id).sort().pop() || ''; return !/-10$/.test(u) || Number(S.config.temporada) > Number(u.slice(0, 4)); })()) ? painelMes(true) : ''}
     ${jogos.length ? BUSCA('Buscar jogador…') + NADA : ''}
     ${jogos.map((g) => { const a = porId(g.jogador_a), b = porId(g.jogador_b), v = vencedor(g); return `
@@ -1817,7 +1825,8 @@ async function avancarTorneio(c) {
 // novembro/dezembro: sem jogos do ranking, a tela de Jogos mostra o Finals (dá pra voltar pros meses anteriores)
 function finalsNosJogos() {
   const a = anoRanking(), ult = S.meses.map((m) => m.id).sort().pop() || '';
-  return !S.mesAtual && !S.verMeses && /-10$/.test(ult) && Number(ult.slice(0, 4)) === a && S.finals.some((f) => f.ano === a);
+  // depois do dia da final, Jogos do ranking volta a ser a tela dos jogos (com a prévia de janeiro)
+  return !S.mesAtual && !S.verMeses && /-10$/.test(ult) && Number(ult.slice(0, 4)) === a && S.finals.some((f) => f.ano === a) && new Date() < fimFinals(a);
 }
 // cartão grande da final: os dois finalistas frente a frente, com dia e horário
 function heroFinal(ano, grupo, g) {
@@ -3246,6 +3255,7 @@ const ACOES = {
   verMeses: (el) => { S.verMeses = el.dataset.v === '1'; if (location.hash !== '#/jogos') location.hash = '#/jogos'; else render(); },
   reiVitimas: (el) => { S.reiAberto = S.reiAberto === el.dataset.id ? null : el.dataset.id; render(); },
   resumoMes: (el) => { const i = Number(el.dataset.v); if (S.meses[i]) { S.mesResumo = i; render(); } },
+  previaMeses: (el) => { S.verPrevia = el.dataset.v === '1'; if (!S.verPrevia && S.meses[0]) S.mesVer = S.meses[0].id; render(); },
   mesVer: (el) => { const m = S.meses[Number(el.dataset.v)]; if (m) { S.mesVer = m.id; render(); } },
   alterna: (el) => {
     const liga = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', liga);
