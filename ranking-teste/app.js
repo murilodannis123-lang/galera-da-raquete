@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224113831';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224113831';
-import { REGULAMENTO } from './regulamento.js?v=20261224113831';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224113831';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224113831';
+import * as M from './motor.js?v=20261224114315';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224114315';
+import { REGULAMENTO } from './regulamento.js?v=20261224114315';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224114315';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224114315';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1036,7 +1036,19 @@ async function telaJogos() {
     <div style="text-align:center"><b class="cond" style="font-size:22px">Janeiro ${pv.T}</b><br><small style="color:var(--bola);font-weight:600">PRÉVIA</small></div>
     <button class="ic-btn" disabled style="opacity:.3" aria-label="Próximo mês">›</button>
   </div>
-  <div class="conteudo">${cardPreviaJaneiro()}${S.eu.admin && pv.feita ? painelMes(true) : ''}</div>`;
+  <div class="conteudo">
+    <div class="prev-aviso"><b>Prévia dos jogos de janeiro</b><span>Pode mudar até a coordenação soltar o início da temporada: se alguém sair, quem está embaixo sobe e os jogos se ajustam sozinhos.</span></div>
+    ${S.eu.admin && !pv.feita ? cardTemporada() : ''}${S.eu.admin && pv.feita ? painelMes(true) : ''}
+    ${BUSCA('Buscar jogador…') + NADA}
+    ${(() => { const pos = Object.fromEntries(pv.lista.map((j, i) => [j.id, i + 1])), lado = (id, dir) => { const j = porId(id); return dir
+      ? `<div class="p" style="justify-content:flex-end"><span class="nm" style="align-items:flex-end;text-align:right"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span>${avatar(j, 44)}</div>`
+      : `<div class="p">${avatar(j, 44)}<span class="nm"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span></div>`; };
+      const rodape = (meu) => `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #F0EDF5;padding-top:8px;font-size:12px"><span class="tag" style="background:#EFEAF8;color:var(--roxo)">PRÉVIA · JANEIRO</span>${meu ? '<span class="tag" style="background:var(--bola);color:var(--noite)">SEU JOGO</span>' : ''}</div>`;
+      return pv.pares.map(([a, b]) => { const meu = a === S.eu.id || b === S.eu.id; return `<div class="card${meu ? ' prev-meu' : ''}" ${dn((porId(a) || {}).nome, (porId(b) || {}).nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px">
+        <div class="confronto">${lado(a)}<span class="vs-mini" role="img" aria-label="contra"><span class="vs-txt" aria-hidden="true">VS</span></span>${lado(b, true)}</div>${rodape(meu)}</div>`; }).join('')
+      + (pv.standby ? `<div class="card${pv.standby === S.eu.id ? ' prev-meu' : ''}" ${dn((porId(pv.standby) || {}).nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:8px">${avatar(porId(pv.standby), 44)}<span style="display:flex;flex-direction:column;line-height:1.2"><span>${esc((porId(pv.standby) || {}).nome)}</span><small class="dica">${pos[pv.standby]}º lugar</small></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #F0EDF5;padding-top:8px;font-size:12px"><span class="tag" style="background:#EFEAF8;color:var(--roxo)">STANDBY +25</span></div></div>` : ''); })()}
+  </div>`;
   const idx = Math.max(0, S.meses.findIndex((m) => m.id === S.mesVer));
   const mes = S.meses[idx];
   const { geral } = posicoes();
