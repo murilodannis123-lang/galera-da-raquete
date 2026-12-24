@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224112006';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224112006';
-import { REGULAMENTO } from './regulamento.js?v=20261224112006';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224112006';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224112006';
+import * as M from './motor.js?v=20261224112601';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224112601';
+import { REGULAMENTO } from './regulamento.js?v=20261224112601';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224112601';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224112601';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1002,20 +1002,24 @@ function telaRanking() {
   const aba = S.abaRk, geral = aba === 'D';
   const vivo = rankingVivo();
   const lista = geral ? vivo : vivo.filter((j) => j.grupo === aba);
-  const pergunta = !geral && perguntaFinals(aba), vagas = pergunta ? vagasFinals(lista) : lista.slice(0, 8).map((j) => j.id);
+  // temporada acabou (depois da final do Finals, sem mês aberto): classificação final, sem Finals; apagado = ainda não confirmou o ano que vem
+  const fimAno = !S.mesAtual && new Date() >= fimFinals(anoRanking()), T2 = anoRanking() + 1;
+  const pergunta = !fimAno && !geral && perguntaFinals(aba), vagas = fimAno ? [] : pergunta ? vagasFinals(lista) : lista.slice(0, 8).map((j) => j.id);
+  const conf = (id) => { const r = respTemp(id, T2); return r ? (r.vai ? 'sim' : 'nao') : ''; };
   const ultimaVaga = lista.findIndex((j) => j.id === vagas[vagas.length - 1]);
-  return voltar('Ranking', geral ? 'Dynamics · todos juntos, jogos pelo geral' : 'Grupo ' + aba + ' · 8 primeiros vão ao Finals') + `
+  return voltar('Ranking', fimAno ? 'Classificação final ' + anoRanking() + (geral ? ' · Dynamics' : ' · Grupo ' + aba) : geral ? 'Dynamics · todos juntos, jogos pelo geral' : 'Grupo ' + aba + ' · 8 primeiros vão ao Finals') + `
   <div style="background:#2A1650;padding:0 16px 14px"><div class="abas" role="tablist" style="grid-template-columns:1.4fr 1fr 1fr 1fr">
     ${[['D', 'DYNAMICS'], ['A', 'A'], ['B', 'B'], ['C', 'C']].map(([id, r]) => `<button class="aba" role="tab" aria-selected="${aba === id}" data-acao="abaRk" data-v="${id}">${r}</button>`).join('')}
   </div></div>
   <div class="conteudo">
     ${lista.length ? BUSCA('Buscar jogador…') + NADA : ''}
-    <span class="dica">${geral ? '' : pergunta ? 'Faixa verde = as 8 vagas do Finals (FINALS ✓ confirmou · FINALS ? ainda não respondeu; quem não vai sai e o próximo entra) · ' : 'Faixa verde = top 8, vão ao Finals · '}TP pontos · VI vitórias · SP sets pró · DE derrotas · SG saldo de games${S.mesAtual ? ` · <span class="pt-jogo ok" aria-hidden="true"></span> já jogou no mês · <span class="pt-jogo falta" aria-hidden="true"></span> ainda não` : ''}</span>
+    ${fimAno ? `<span class="dica"><b>Classificação final de ${anoRanking()}.</b> Bem nítido = já confirmou no ranking ${T2} · apagado = ainda não confirmou.</span>` : ''}
+    <span class="dica">${fimAno || geral ? '' : pergunta ? 'Faixa verde = as 8 vagas do Finals (FINALS ✓ confirmou · FINALS ? ainda não respondeu; quem não vai sai e o próximo entra) · ' : 'Faixa verde = top 8, vão ao Finals · '}TP pontos · VI vitórias · SP sets pró · DE derrotas · SG saldo de games${S.mesAtual ? ` · <span class="pt-jogo ok" aria-hidden="true"></span> já jogou no mês · <span class="pt-jogo falta" aria-hidden="true"></span> ainda não` : ''}</span>
     ${lista.map((j, i) => { const fin = !geral && vagas.includes(j.id), sg = j.gp - j.gc, sj = situacaoMes(j.id); return `
-      <div class="linha-rk${fin ? ' fin' : ''}" ${dn(j.nome)}${S.eu.admin ? ` data-arrasta="${j.id}"` : ''}>
+      <div class="linha-rk${fin ? ' fin' : ''}${fimAno && conf(j.id) !== 'sim' ? ' rk-apagado' : ''}" ${dn(j.nome)}${S.eu.admin ? ` data-arrasta="${j.id}"` : ''}>
         <div style="display:flex;align-items:center;gap:10px">
           <b class="cond" style="font-size:20px;width:30px;color:${fin ? 'var(--verde)' : 'var(--roxo)'}">${i + 1}º</b>${avatar(j, 40)}
-          <div style="min-width:0;flex-grow:1"${S.eu.admin ? ` class="nome-adm" data-adm-jog="${j.id}" role="button" tabindex="0" aria-label="Opções da coordenação para ${esc(j.nome)}"` : ''}><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sj ? `<span class="pt-jogo ${sj}" role="img" aria-label="${sj === 'ok' ? 'já jogou no mês' : 'ainda não jogou no mês'}" title="${sj === 'ok' ? 'Já jogou no mês' : 'Ainda não jogou no mês'}"></span>` : ''}${esc(j.nome)}${geral && i === 0 ? ` <span title="1º do ranking" style="display:inline-flex;vertical-align:-5px">${TROFEU(26)}</span>` : ''}${j.id === S.eu.id ? ' <span class="tag" style="background:#EFEAF8;color:var(--roxo)">VOCÊ</span>' : ''}${j.standby ? ' <span class="tag" style="background:#5B5470;color:#fff">STANDBY</span>' : ''}${pergunta && !(j.id === S.eu.id && fin && !respFinals(j.id)) ? tagFinals(j.id, fin) : ''}${pergunta && j.id === S.eu.id && fin && !respFinals(j.id) ? ' <span class="tag tag-fin falta pisca">FINALS?</span>' : ''}</div><small class="dica">Grupo ${esc(j.grupo)}</small></div>
+          <div style="min-width:0;flex-grow:1"${S.eu.admin ? ` class="nome-adm" data-adm-jog="${j.id}" role="button" tabindex="0" aria-label="Opções da coordenação para ${esc(j.nome)}"` : ''}><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sj ? `<span class="pt-jogo ${sj}" role="img" aria-label="${sj === 'ok' ? 'já jogou no mês' : 'ainda não jogou no mês'}" title="${sj === 'ok' ? 'Já jogou no mês' : 'Ainda não jogou no mês'}"></span>` : ''}${esc(j.nome)}${geral && i === 0 ? ` <span title="1º do ranking" style="display:inline-flex;vertical-align:-5px">${TROFEU(26)}</span>` : ''}${j.id === S.eu.id ? ' <span class="tag" style="background:#EFEAF8;color:var(--roxo)">VOCÊ</span>' : ''}${j.standby ? ' <span class="tag" style="background:#5B5470;color:#fff">STANDBY</span>' : ''}${fimAno && conf(j.id) === 'sim' ? ` <span class="tag" style="background:#E3F0E8;color:var(--verde)">✓ ${T2}</span>` : fimAno && conf(j.id) === 'nao' ? ' <span class="tag" style="background:#FDECEC;color:var(--verm)">NÃO VAI</span>' : ''}${pergunta && !(j.id === S.eu.id && fin && !respFinals(j.id)) ? tagFinals(j.id, fin) : ''}${pergunta && j.id === S.eu.id && fin && !respFinals(j.id) ? ' <span class="tag tag-fin falta pisca">FINALS?</span>' : ''}</div><small class="dica">Grupo ${esc(j.grupo)}</small></div>${S.eu.admin ? `<button type="button" class="ic-mini rk-editar" data-acao="editarJog" data-id="${j.id}" aria-label="Editar posição e pontos de ${esc(j.nome)}">✎</button>` : ''}
         </div>${pergunta && j.id === S.eu.id && fin && !respFinals(j.id) ? respFinalsLinha() : ''}
         <div class="stats"><span><b style="color:var(--roxo)">${j.tp}</b><small>TP</small></span><span><b>${j.vi}</b><small>VI</small></span><span><b>${j.sp}</b><small>SP</small></span><span><b>${j.de}</b><small>DE</small></span><span><b style="color:${sg < 0 ? 'var(--verm)' : 'inherit'}">${sg > 0 ? '+' : ''}${sg}</b><small>SG</small></span></div>
       </div>${!geral && i === ultimaVaga && lista.length > i + 1 ? '<div class="corte" aria-hidden="true">LINHA DOS FINALS · 8 VAGAS</div>' : ''}`; }).join('') || '<p class="dica">Nenhum jogador ainda.</p>'}
@@ -2098,7 +2102,7 @@ async function salvarEdicaoJogador(j, v) {
   const grava = l.map((x, i) => ({ ...x, posicao: i + 1 })).filter((x, i) => x.id === j.id || l[i].posicao !== i + 1);
   await salvarPontos(grava);
 }
-function abrirOpcoesJogador(id) {
+function abrirOpcoesJogador(id, modo) {
   if (!S.eu || !S.eu.admin) return;
   const j = porId(id); if (!j || document.querySelector('.folha-adm')) return;
   const g = S.mesAtual && S.jogos.find((x) => x.jogador_a === id || x.jogador_b === id);
@@ -2137,7 +2141,8 @@ function abrirOpcoesJogador(id) {
     if (f === 'tirar') { fechar(); comTrava('', async () => { const r = await sb.from('jogadores').update({ ativo: false, standby: false }).eq('id', j.id); if (r.error) throw r.error; }, j.nome + ' saiu do ranking.'); }
   });
   document.addEventListener('keydown', esc1);
-  pintar(false); document.body.appendChild(d); const b = d.querySelector('[data-f]'); if (b) b.focus();
+  const editar = modo === 'editar' && !S.simTemporada;
+  pintar(editar ? 'editar' : false); document.body.appendChild(d); if (editar) dicaPosicao(d, j); const b = d.querySelector(editar ? '[name="pos"]' : '[data-f]'); if (b) b.focus();
 }
 document.addEventListener('click', (ev) => {
   const n = ev.target.closest && ev.target.closest('[data-adm-jog]');
@@ -3257,6 +3262,7 @@ const ACOES = {
   woResp: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_status: el.dataset.v }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; },
     el.dataset.v === 'anulado' ? 'WO contestado: 0 pontos pros dois.' : 'WO aceito.'),
   ajudaCamp: (el) => { const [a, g] = el.dataset.v.split('|'), u = zap(S.config.fale_conosco || '5519997781210', g === 'ranking' ? `Oi! Sei quem foi o campeão do ranking ${a}: ` : `Oi! Sei quem foi o campeão do Finals ${a} do Grupo ${g}: `); if (u) abrirZap(u); },
+  editarJog: (el) => abrirOpcoesJogador(el.dataset.id, 'editar'),
   convidarZap: (el) => enviarConvite(porId(el.dataset.id)),
   seqConvite: () => { const c = convidados(); S.seqConv = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby) && j.celular && !c[j.id]).sort((a, b) => a.nome.localeCompare(b.nome)).map((j) => j.id); render(); },
   seqProx: () => { if (S.seqConv && S.seqConv.length) enviarConvite(porId(S.seqConv[0])); },
