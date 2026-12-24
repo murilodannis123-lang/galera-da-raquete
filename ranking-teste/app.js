@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224101213';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224101213';
-import { REGULAMENTO } from './regulamento.js?v=20261224101213';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224101213';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224101213';
+import * as M from './motor.js?v=20261224101427';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224101427';
+import { REGULAMENTO } from './regulamento.js?v=20261224101427';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224101427';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224101427';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -315,12 +315,20 @@ function pedirAceite(T, depois, teste) {
   };
   document.body.appendChild(d); d.querySelector('#acOk').focus();
 }
+// quem responde que não vai continuar recebe uma mensagem de despedida (e o caminho pra mudar de ideia)
+function janelaQuePena(T) {
+  const nome = esc(String((S.eu && S.eu.nome) || '').trim().split(/\s+/)[0]);
+  janela('Que pena', `<div class="niver-bolo" aria-hidden="true">😢</div><small>QUE PENA</small><b class="cond" style="font-size:28px">Poxa, ${nome}...</b>
+    <p>Você estava indo tão bem! A Galera da Raquete vai sentir sua falta nas quadras em ${T}.</p>
+    <p class="dica">Mudou de ideia? É só voltar aqui na tela inicial e trocar pra <b>VOU</b> antes do ranking ${T} começar. As portas estão sempre abertas! 🎾</p>
+    <button class="btn btn-roxo">Fechar</button>`);
+}
 function responderTemporada(vai) {
   const T = anoRanking() + 1; S.tempConfirma = false;
   // o banco já tem o registro de aceite (S.aceites não é null) e eu ainda não aceitei: pede antes do SIM
   if (vai && S.aceites && S.eu && !aceiteDe(S.eu.id, T)) { document.querySelectorAll('.niver').forEach((x) => x.remove()); return pedirAceite(T, () => responderTemporada(true)); }
   if (vai) { tocarVamos(); fogos(''); }
-  comTrava('', async () => { const r = await sb.rpc('responder_temporada', { p_ano: T, p_vai: vai }); if (r.error) throw r.error; },
+  comTrava('', async () => { const r = await sb.rpc('responder_temporada', { p_ano: T, p_vai: vai }); if (r.error) throw r.error; if (!vai) janelaQuePena(T); },
     vai ? 'VAMOS!!!! Você está no ranking ' + T + '.' : 'Pronto: você fica em standby e não entra no ranking ' + T + '.');
 }
 // cartão do início: eu (com foto) VS 2027 · pergunta ou "aguardando rodar o ranking"

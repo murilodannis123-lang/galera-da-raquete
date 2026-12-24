@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261214091554';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261214091554';
-import { REGULAMENTO } from './regulamento.js?v=20261214091554';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261214091554';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261214091554';
+import * as M from './motor.js?v=20261224101427';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224101427';
+import { REGULAMENTO } from './regulamento.js?v=20261224101427';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224101427';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224101427';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1965,6 +1965,7 @@ function telaAdmin() {
       <span class="dica" style="margin-top:-4px">Foto/cartaz aparece no aviso. PDF vira um botão "Abrir". Até 10 MB. Os avisos saem do sino sozinhos depois de 7 dias.</span>
       <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" name="faixa" style="width:20px;height:20px;accent-color:var(--roxo)">Mostrar também na faixa de notícias</label>
       <button class="btn btn-roxo" type="submit">Publicar</button></form>
+    ${cardConviteVolta()}
     <section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Jogadores (${S.jogadores.length})</b>${BUSCA('Buscar jogador…')}${NADA}
       ${S.jogadores.filter((j) => !j.pendente).sort((a, b) => a.nome.localeCompare(b.nome)).map((j) => `<div ${dn(j.nome, S.emails[j.id])} style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #F0EDF5">
         <span style="flex-grow:1;min-width:0"><b style="font-size:14px">${esc(j.nome)}</b>${j.so_torneio ? ' <span class="tag" style="background:#E3F0E8;color:var(--verde)">MORADOR · SÓ TORNEIO</span>' : ''}${j.ativo ? '' : ` <span class="tag" style="background:#FDECEC;color:var(--verm)">FORA DO RANKING</span> <button class="tag" style="background:var(--roxo);color:#fff;border:0" data-acao="reativar" data-id="${j.id}">Voltar ao ranking</button>`}${j.ativo && j.joga ? (j.standby ? ` <span class="tag" style="background:#EFEAF8;color:var(--roxo)">STANDBY</span> <button class="tag" style="background:var(--roxo);color:#fff;border:0" data-acao="standbyAdm" data-v="0" data-id="${j.id}">Tirar do standby</button>` : ` <button class="tag" style="background:#F0EDF5;color:var(--tinta2);border:0" data-acao="standbyAdm" data-v="1" data-id="${j.id}">Pôr em standby</button>`) : ''}<br><small class="dica">${esc(S.emails[j.id] || '')}${j.user_id ? '' : ' · ainda não entrou'}</small></span>
@@ -2744,6 +2745,24 @@ async function finApagar(gr) {
 // Aviso de aprovação pelo WhatsApp: quem se inscreveu sozinho pelo app (tem login) e foi aprovado nos últimos 10 dias
 // aparece no Admin até a coordenação avisar. Quem já foi avisado fica guardado em config.avisados_aprovacao (lista de ids).
 const LINK_APP = 'https://galeradaraquete.github.io/ranking/';
+// convite pra voltar: quem está fora do ranking ou em standby, com botão de WhatsApp e a mensagem pronta
+const LINK_BAIXAR = 'https://galeradaraquete.github.io/baixar/';
+const convidados = () => { try { return JSON.parse(localStorage.getItem('convite-volta') || '{}'); } catch (e) { return {}; } };
+function msgConviteVolta(j) {
+  const T = anoRanking() + 1, nome = String(j.nome || '').trim().split(/\s+/)[0], r = respTemp(j.id, T);
+  const passo = !j.ativo ? 'Entra no app com o seu e-mail e toca em *Quero voltar ao ranking*.' + (j.user_id ? '' : ' Se for seu primeiro acesso, me chama que te passo a senha.')
+    : r && !r.vai ? 'Abre o app e, na tela inicial, muda sua resposta pra *VOU*.' : 'Abre o app e desliga o *Standby* no seu Perfil.';
+  return `Fala, ${nome}! Tudo certo? 🎾\n\nAqui é da Galera da Raquete. Sentimos sua falta nas quadras!\n\nO ranking ${T} começa dia *1º de janeiro* e queremos muito você de volta. Agora a gente tem um app próprio: lá você vê sua posição, seus jogos do mês, lança os placares e acompanha tudo da galera, direto no celular.\n\nPra baixar é só abrir o link e seguir o passo a passo (leva 1 minutinho):\n👉 ${LINK_BAIXAR}\n\n${passo} Bora voltar? 💪\n\nBoas festas e um ${T} cheio de tênis pra você e sua família! 🎄`;
+}
+function cardConviteVolta() {
+  const l = S.jogadores.filter((j) => j.joga && !j.so_torneio && !j.pendente && (!j.ativo || j.standby)).sort((a, b) => a.nome.localeCompare(b.nome)), c = convidados();
+  if (!l.length) return '';
+  return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><b class="cond" style="font-size:18px">Convidar pra voltar (${l.length})</b>
+    <span class="dica">Quem está fora do ranking ou em standby. O botão abre o WhatsApp com a mensagem pronta e o link pra baixar o app. A marca de enviado fica só neste celular.</span>
+    ${l.map((j) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #F0EDF5">
+      <span style="flex-grow:1;min-width:0"><b style="font-size:14px">${esc(j.nome)}</b> <span class="tag" style="${j.ativo ? 'background:#EFEAF8;color:var(--roxo)' : 'background:#FDECEC;color:var(--verm)'}">${j.ativo ? 'STANDBY' : 'FORA DO RANKING'}</span>${c[j.id] ? ` <span class="tag" style="background:#E3F0E8;color:var(--verde)">ENVIADO ${esc(c[j.id])}</span>` : ''}<br><small class="dica">${j.celular ? esc(j.celular) : 'sem celular no cadastro'}</small></span>
+      ${j.celular ? `<button class="btn btn-zap" style="height:40px;padding:0 12px;font-size:12px" type="button" data-acao="convidarZap" data-id="${j.id}">${c[j.id] ? 'Mandar de novo' : 'WhatsApp'}</button>` : ''}</div>`).join('')}</section>`;
+}
 const avisadosAprovacao = () => (Array.isArray(S.config.avisados_aprovacao) ? S.config.avisados_aprovacao : []);
 function paraAvisar() {
   const limite = Date.now() - 10 * 864e5, feitos = avisadosAprovacao();
@@ -3046,6 +3065,7 @@ const ACOES = {
   desfazerWo: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_de: null }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; }, 'WO desfeito.'),
   woResp: (el) => comTrava('', async () => { const r = await sb.from('jogos').update({ wo_status: el.dataset.v }).eq('id', el.dataset.id); if (r.error) throw r.error; location.hash = '#/'; },
     el.dataset.v === 'anulado' ? 'WO contestado: 0 pontos pros dois.' : 'WO aceito.'),
+  convidarZap: (el) => { const j = porId(el.dataset.id); if (!j) return; const u = zap(j.celular, msgConviteVolta(j)); if (!u) { toast('Celular inválido no cadastro.'); return; } window.open(u, '_blank'); const c = convidados(); c[j.id] = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); try { localStorage.setItem('convite-volta', JSON.stringify(c)); } catch (e) {} render(); },
   avisarZap: (el) => { const j = porId(el.dataset.id); if (!j) return; const u = zap(j.celular, msgAprovado(j)); if (!u) { toast('Celular inválido no cadastro.'); return; } window.open(u, '_blank'); comTrava('', () => marcarAvisado(j.id), 'Marcado como avisado.'); },
   jaAvisei: (el) => comTrava('', () => marcarAvisado(el.dataset.id), 'Marcado como avisado.'),
   jaAviseiTodos: () => comTrava('', () => marcarAvisado(paraAvisar().map((j) => j.id)), 'Todos marcados como avisados.'),
