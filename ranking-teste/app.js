@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224121043';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224121043';
-import { REGULAMENTO } from './regulamento.js?v=20261224121043';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224121043';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224121043';
+import * as M from './motor.js?v=20261224121801';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224121801';
+import { REGULAMENTO } from './regulamento.js?v=20261224121801';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224121801';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224121801';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -631,7 +631,7 @@ function telaInicio() {
     const t = blocoTemporada(eu, geral); var vsTemp = t.vs;
     corpo = t.corpo;   // campeões só no carrossel e no ícone Campeões
   } else if (!S.mesAtual && campeoes()) {
-    corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Temporada ${campeoes().ano} encerrada</b><div class="dica">O ranking ${campeoes().ano + 1} vem aí.</div></div><a class="btn btn-bola" href="#/campeoes" style="height:44px;padding:0 14px;font-size:13px">Ver campeões</a></div>`;
+    corpo = `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Temporada ${campeoes().ano} encerrada</b><div class="dica">O ranking ${campeoes().ano + 1} vem aí.</div></div><a class="btn btn-bola" href="#/campeoes" style="height:44px;padding:0 14px;font-size:13px">Lendas do Portal</a></div>`;
   } else if (!S.mesAtual) {
     const fin = /-1[0-2]$/.test(S.meses[0] ? S.meses[0].id : '') && S.finals.some((f) => f.ano === anoRanking());
     corpo = fin ? `<div class="resultado"><div style="flex-grow:1;min-width:0"><b class="cond" style="font-size:18px">Época do Finals 🏆</b><div class="dica">O ranking ${anoRanking()} acabou em outubro. Acompanhe os jogos e os resultados do Finals.</div></div><a class="btn btn-bola" href="#/finals" style="height:44px;padding:0 14px;font-size:13px">Ver Finals</a></div>`
@@ -778,7 +778,7 @@ const IC = (d) => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" s
 // selo "NOVO" no Rei do Pneu: some quando a pessoa abre a tela (ou em fev/2027)
 const novidadeRei = () => { if (hojeISO() > '2027-01-31') return false; try { return !localStorage.getItem('viu-rei-pneu'); } catch (e) { return true; } };
 const MENU = [
-  { nome: 'Campeões', cls: 'tile-camp', rotulo: () => '<span class="tile-ouro">Campeões</span>', href: () => '#/campeoes', ic: TROFEU(30) },
+  { nome: 'Lendas do Portal', cls: 'tile-camp', rotulo: () => '<span class="tile-ouro">Lendas do Portal</span>', href: () => '#/campeoes', ic: TROFEU(30) },
   { nome: 'Jogos do ranking', href: () => '#/jogos', ic: IC('<ellipse cx="8.3" cy="7.6" rx="3.9" ry="5" transform="rotate(-35 8.3 7.6)" fill="currentColor" fill-opacity=".18"/><path d="M10.9 11.6l7.6 8.6"/><ellipse cx="15.7" cy="7.6" rx="3.9" ry="5" transform="rotate(35 15.7 7.6)" fill="currentColor" fill-opacity=".18"/><path d="M13.1 11.6l-7.6 8.6"/><circle cx="12" cy="19.6" r="1.6" fill="currentColor" stroke="none"/>') },
   { nome: 'Pontuação', href: () => '#/ranking', ic: IC('<path d="M12 1.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 3.8l2.2-.3z" fill="currentColor" stroke="none"/><rect x="9" y="8.5" width="6" height="12.5" rx="1" fill="currentColor" fill-opacity=".3"/><rect x="2.5" y="12" width="6.5" height="9" rx="1" fill="currentColor" fill-opacity=".12"/><rect x="15" y="14.5" width="6.5" height="6.5" rx="1" fill="currentColor" fill-opacity=".12"/>') },
   { nome: 'Programação', rotulo: () => 'Programação ' + anoProg(), href: () => '#/programacao', ic: IC('<rect x="3" y="5" width="18" height="16" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="3" fill="currentColor" fill-opacity=".35"/>') },
@@ -1890,12 +1890,12 @@ function hallCampeoes() {
   const voce = { tipo: 'voce' };
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return `<div class="hall"><span class="hall-luz" aria-hidden="true"></span>
-    <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="cond hall-tit">CAMPEÕES</b><small class="hall-sub">GALERA DA RAQUETE</small></div>
+    <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="cond hall-tit">LENDAS DO PORTAL</b><small class="hall-sub">CAMPEÕES · GALERA DA RAQUETE</small></div>
     ${bloco(ano, atual, CAMPEOES_RANKING[ano] ? { j: jogPorNome(CAMPEOES_RANKING[ano]) } : null)}
     ${bloco(ano + 1, { A: voce, B: voce, C: voce }, voce)}
     ${antigos}</div>`;
 }
-function telaCampeoes() { return voltar('Campeões', 'Finals · Galera da Raquete') + hallCampeoes(); }
+function telaCampeoes() { return voltar('Lendas do Portal', 'Campeões · Galera da Raquete') + hallCampeoes(); }
 function telaCampeoesFinals() { return hallCampeoes(); }
 function telaFinals(viaJogos) {
   const ano = anoFinals(), aba = S.abaFin || (S.eu.grupo || 'A');
