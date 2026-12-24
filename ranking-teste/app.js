@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224103148';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224103148';
-import { REGULAMENTO } from './regulamento.js?v=20261224103148';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224103148';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224103148';
+import * as M from './motor.js?v=20261224103540';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224103540';
+import { REGULAMENTO } from './regulamento.js?v=20261224103540';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224103540';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224103540';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -694,8 +694,8 @@ function telaInicio() {
       <button class="logo-btn" data-acao="abertura" aria-label="Ver a abertura de novo"><img src="icones/logo.png" alt="Galera da Raquete Portal do Lago"></button>
       <div class="sino-box">${S.novaVersao ? BTN_ATUALIZAR : ''}${foraDoRanking() ? '<span style="width:44px"></span>' : `<a class="ic-btn" href="#/avisos" aria-label="Avisos da coordenação"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${naoLidos ? `<span class="badge" aria-label="${naoLidos} aviso(s) novo(s)">${naoLidos > 9 ? '9+' : naoLidos}</span>` : ''}</a>`}</div>
     </div>
-    <h1 class="titulo">Portal do Lago Open de Tênis</h1>
-    <p class="sub-ranking">RANKING</p>
+    <div class="titulo-box"><h1 class="titulo">Portal do Lago Open de Tênis</h1>
+    ${(() => { const t = 'RANKING ' + Math.max(anoRanking(), Number(S.config.temporada) || 0); return `<p class="sub-ranking sub-esticado" aria-label="${t}">${[...t].map((c) => `<span aria-hidden="true">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</p>`; })()}</div>
   </header>
   <section class="jogo" aria-label="Seu jogo do mês">
     <div class="jogo-top"><b class="cond" style="font-size:14px;letter-spacing:2px;color:var(--bola)">${cabFin ? cabFin.tit : perguntaTemporada() && eu.ativo && eu.joga ? 'RANKING ' + (anoRanking() + 1) : ultimo ? 'ÚLTIMO JOGO' : !S.mesAtual && campeoes() ? 'FIM DE TEMPORADA' : 'JOGO DO MÊS'}</b><span class="chip">${cabFin ? esc(cabFin.chip) : `Grupo ${esc(eu.grupo)} · ${S.mesAtual ? esc(MESES[Number(S.mesAtual.id.slice(5)) - 1]) : ultimo ? esc(MESES[Number(ultimo.mes.slice(5)) - 1]) : '—'}`}</span></div>
