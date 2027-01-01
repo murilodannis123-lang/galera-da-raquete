@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101113911';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101113911';
-import { REGULAMENTO } from './regulamento.js?v=20270101113911';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101113911';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101113911';
+import * as M from './motor.js?v=20270101124524';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101124524';
+import { REGULAMENTO } from './regulamento.js?v=20270101124524';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101124524';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101124524';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2475,9 +2475,8 @@ function telaPagamentos() {
       return `<section class="card" style="display:flex;flex-direction:column;gap:10px">${cab}
         ${status === 'informado' ? `<p class="dica">Você avisou que pagou${pg && pg.informado_em ? ' em ' + dataBR(pg.informado_em) : ''}. A coordenação confere no extrato e confirma aqui. Se ainda não pagou, use o Pix abaixo.</p>` : ''}
         <div class="pix-qr" data-qr="${esc(cc)}" data-valor="${esc(real(c.valor))}"><span class="dica">Carregando QR Code…</span></div>
-        <button class="btn btn-roxo" type="button" data-acao="copiarPix" data-cc="${esc(cc)}">Copiar Pix copia e cola</button>
-        <button class="btn btn-linha" type="button" data-acao="copiarPix" data-cc="${esc(px.chave)}" data-ok="Chave Pix copiada.">Copiar chave Pix (${esc(px.tipo)})</button>
-        <span class="dica">No app do banco: Pix → Pagar com QR Code ou Pix copia e cola. O valor (${real(c.valor)}) já vem preenchido.<br>Ou pela chave ${esc(px.tipo)} <b>${esc(px.mostra)}</b> em nome de <b>${esc(px.nome)}</b>.</span>
+        <button class="btn btn-roxo" type="button" data-acao="copiarPix" data-cc="${esc(px.chave)}" data-ok="Chave Pix copiada.">Copiar chave Pix (${esc(px.tipo)})</button>
+        <span class="dica">No app do banco: Pix → Pagar com chave → cole a chave ${esc(px.tipo)} <b>${esc(px.mostra)}</b> (em nome de <b>${esc(px.nome)}</b>) e digite o valor de <b>${real(c.valor)}</b>.<br>Se preferir, dá pra ler o QR Code acima.</span>
         ${c.zap_comprovante ? botaoComprovante(c.zap_comprovante, c.zap_msg || 'Aqui está o comprovante do pagamento: ' + c.titulo, '') : ''}
         ${status === 'pendente' ? `<button class="btn btn-linha" type="button" data-acao="jaPaguei" data-id="${c.id}">Já paguei</button>` : ''}
       </section>`;
