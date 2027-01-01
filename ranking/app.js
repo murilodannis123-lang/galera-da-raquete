@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20261224135156';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224135156';
-import { REGULAMENTO } from './regulamento.js?v=20261224135156';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20261224135156';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20261224135156';
+import * as M from './motor.js?v=20270101113911';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101113911';
+import { REGULAMENTO } from './regulamento.js?v=20270101113911';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101113911';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101113911';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -877,7 +877,7 @@ function slides() {
   const mix = festa ? [{ tipo: 'festa' }, { tipo: 'anuncie' }] : [{ tipo: 'anuncie' }];
   const cont = contagemRanking(); if (cont) mix.unshift({ tipo: 'contagem', ...cont });
   // campeões do Finals: abrem o carrossel e voltam no lugar do Anuncie (um campeão de cada vez)
-  const camps = campeoesFinals().map((x) => ({ tipo: 'campeao', ...x }));
+  const camps = [];   // campeões saíram do carrossel (ficam nas Lendas do Portal)
   if (camps.length) mix.unshift(...camps);
   let vez = 0, vc = 0;
   out.forEach((x, i) => { mix.push(x); if (i % 4 === 3 && i < out.length - 1) mix.push(camps.length ? camps[vc++ % camps.length] : { tipo: festa && (reta || vez++ % 2 === 0) ? 'festa' : 'anuncie' }); });
@@ -1040,9 +1040,9 @@ async function telaJogos() {
     <div class="prev-aviso"><b>Prévia dos jogos de janeiro</b><span>Pode mudar até a coordenação soltar o início da temporada: se alguém sair, quem está embaixo sobe e os jogos se ajustam sozinhos.</span></div>
     ${S.eu.admin && !pv.feita ? cardTemporada() : ''}${S.eu.admin && pv.feita ? painelMes(true) : ''}
     ${BUSCA('Buscar jogador…') + NADA}
-    ${(() => { const pos = Object.fromEntries(pv.lista.map((j, i) => [j.id, i + 1])), lado = (id, dir) => { const j = porId(id); return dir
-      ? `<div class="p" style="justify-content:flex-end"><span class="nm" style="align-items:flex-end;text-align:right"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span>${avatar(j, 44)}</div>`
-      : `<div class="p">${avatar(j, 44)}<span class="nm"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span></div>`; };
+    ${(() => { const pvNc = (id) => ((respTemp(id, pv.T) || {}).vai ? '' : ' nconf'), pos = Object.fromEntries(pv.lista.map((j, i) => [j.id, i + 1])), lado = (id, dir) => { const j = porId(id); return dir
+      ? `<div class="p${pvNc(id)}" style="justify-content:flex-end"><span class="nm" style="align-items:flex-end;text-align:right"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span>${avatar(j, 44)}</div>`
+      : `<div class="p${pvNc(id)}">${avatar(j, 44)}<span class="nm"><span>${esc(j && j.nome)}</span><small>${pos[id]}º lugar</small></span></div>`; };
       const rodape = (meu) => `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #F0EDF5;padding-top:8px;font-size:12px"><span class="tag" style="background:#EFEAF8;color:var(--roxo)">PRÉVIA · JANEIRO</span>${meu ? '<span class="tag" style="background:var(--bola);color:var(--noite)">SEU JOGO</span>' : ''}</div>`;
       return pv.pares.map(([a, b]) => { const meu = a === S.eu.id || b === S.eu.id; return `<div class="card${meu ? ' prev-meu' : ''}" ${dn((porId(a) || {}).nome, (porId(b) || {}).nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px">
         <div class="confronto">${lado(a)}<span class="vs-mini" role="img" aria-label="contra"><span class="vs-txt" aria-hidden="true">VS</span></span>${lado(b, true)}</div>${rodape(meu)}</div>`; }).join('')
@@ -1054,6 +1054,9 @@ async function telaJogos() {
   const { geral } = posicoes();
   // ordem da barragem: pela posição do primeiro de cada par; standby no fim
   const jogos = (mes ? await jogosDoMes(mes.id) : []).slice().sort((x, y) => (!x.jogador_b) - (!y.jogador_b) || (geral[x.jogador_a] || 999) - (geral[y.jogador_a] || 999));
+  // mês aberto do ano novo: quem ainda não confirmou no app aparece apagado
+  const Tm = mes ? Number(mes.id.slice(0, 4)) : 0, temResp = mes && mes.status === 'aberto' && (S.tresp || []).some((r) => r.ano === Tm);
+  const nc = (id) => (temResp && id && !(respTemp(id, Tm) || {}).vai ? ' nconf' : '');
   const pode = (g) => mes.status === 'aberto' && (S.eu.admin || ((g.jogador_a === S.eu.id || g.jogador_b === S.eu.id) && !gravadoPorOutro(g)));
   return voltar('Jogos do ranking', 'Pelo geral (Dynamics) · bolinha ao lado do nome = traz as bolinhas') + `
   <div style="background:#2A1650;padding:0 16px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff">
@@ -1065,13 +1068,14 @@ async function telaJogos() {
     ${S.verMeses && S.finals.some((f) => f.ano === anoRanking()) && !S.mesAtual ? '<button type="button" class="btn btn-roxo" data-acao="verMeses" data-v="0">🏆 Voltar pro Finals</button>' : ''}
     ${S.eu.admin && idx === 0 && (S.mesAtual || (() => { const u = S.meses.map((m) => m.id).sort().pop() || ''; return !/-10$/.test(u) || Number(S.config.temporada) > Number(u.slice(0, 4)); })()) ? painelMes(true) : ''}
     ${jogos.length ? BUSCA('Buscar jogador…') + NADA : ''}
+    ${temResp && jogos.length ? `<span class="dica">Apagado = ainda não confirmou no app que vai jogar ${Tm}.</span>` : ''}
     ${jogos.map((g) => { const a = porId(g.jogador_a), b = porId(g.jogador_b), v = vencedor(g); return `
       <div class="card${g.jogador_a === S.eu.id || g.jogador_b === S.eu.id ? ' prev-meu' : ''}" ${dn(a && a.nome, b && b.nome)} style="padding:12px;display:flex;flex-direction:column;gap:10px">
         ${b ? `<div class="confronto">
-          <div class="p${v === g.jogador_a ? ' v' : ''}">${avatar(a, 44)}<span class="nm"><span>${esc(a && a.nome)}${BOLINHA(g.jogador_a, g)}</span><small>${geral[g.jogador_a] ? geral[g.jogador_a] + 'º lugar' : ''}</small>${v === g.jogador_a ? VENCEU : ''}</span></div>
+          <div class="p${v === g.jogador_a ? ' v' : ''}${nc(g.jogador_a)}">${avatar(a, 44)}<span class="nm"><span>${esc(a && a.nome)}${BOLINHA(g.jogador_a, g)}</span><small>${geral[g.jogador_a] ? geral[g.jogador_a] + 'º lugar' : ''}</small>${v === g.jogador_a ? VENCEU : ''}</span></div>
           <span class="vs-mini" role="img" aria-label="contra"><span class="vs-txt" aria-hidden="true">VS</span></span>
-          <div class="p${v === g.jogador_b ? ' v' : ''}" style="justify-content:flex-end"><span class="nm" style="align-items:flex-end;text-align:right"><span>${BOLINHA(g.jogador_b, g)}${esc(b.nome)}</span><small>${geral[g.jogador_b] ? geral[g.jogador_b] + 'º lugar' : ''}</small>${v === g.jogador_b ? VENCEU : ''}</span>${avatar(b, 44)}</div>
-        </div>` : `<div style="display:flex;align-items:center;gap:8px">${avatar(a, 44)}<span style="display:flex;flex-direction:column;line-height:1.2"><span>${esc(a && a.nome)}</span><small class="dica">${geral[g.jogador_a] ? geral[g.jogador_a] + 'º lugar' : ''}</small></span></div>`}
+          <div class="p${v === g.jogador_b ? ' v' : ''}${nc(g.jogador_b)}" style="justify-content:flex-end"><span class="nm" style="align-items:flex-end;text-align:right"><span>${BOLINHA(g.jogador_b, g)}${esc(b.nome)}</span><small>${geral[g.jogador_b] ? geral[g.jogador_b] + 'º lugar' : ''}</small>${v === g.jogador_b ? VENCEU : ''}</span>${avatar(b, 44)}</div>
+        </div>` : `<div class="p${nc(g.jogador_a)}" style="display:flex;align-items:center;gap:8px">${avatar(a, 44)}<span style="display:flex;flex-direction:column;line-height:1.2"><span>${esc(a && a.nome)}</span><small class="dica">${geral[g.jogador_a] ? geral[g.jogador_a] + 'º lugar' : ''}</small></span></div>`}
         ${b && g.wo_de ? woBloco(g, pode(g)) : b && g.sets ? placarTV(g.sets, pode(g) ? '#/placar/' + g.id : '') : `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #F0EDF5;padding-top:8px;font-size:12px">
           ${!b ? '<span class="tag" style="background:#EFEAF8;color:var(--roxo)">STANDBY +25</span>' : g.wo_de ? `<span class="tag" style="background:#FDECEC;color:var(--verm)">WO · ${g.wo_motivo === 'lesao' ? 'LESÃO' : 'AUSÊNCIA'}${g.wo_status === 'aguardando' ? ' · AGUARDANDO' : g.wo_status === 'anulado' ? ' · CONTESTADO' : ''}</span>` : g.sets ? '<span class="tag" style="background:#E3F0E8;color:var(--verde)">JOGADO</span>' : '<span class="tag" style="background:#FFF3E8;color:#7A3E0A">PENDENTE</span>'}
           <span style="font-weight:600;color:var(--tinta2)">${g.wo_de ? (pode(g) ? `<a href="#/wo/${g.id}">de ${esc((porId(g.wo_de) || {}).nome)}</a>` : `de ${esc((porId(g.wo_de) || {}).nome)}`) : g.sets ? placarHTML(g.sets) : b && pode(g) ? `<a href="#/placar/${g.id}">Gravar placar</a>` : ''}</span>
@@ -1854,7 +1858,7 @@ function heroFinal(ano, grupo, g) {
 // campeões do Finals de anos anteriores (passados pela coordenação): { ano: { A: 'Nome', B: 'Nome', C: 'Nome' } }
 // o ano atual vem sozinho dos jogos do app
 // campeões dos anos anteriores (null = ninguém lembra: aparece o "nos ajude a lembrar")
-const CAMPEOES_FINALS = { 2025: { A: 'Eduardo Mancino', B: null, C: null }, 2024: { A: 'Dannis', B: null, C: null } };
+const CAMPEOES_FINALS = { 2025: { A: 'Eduardo Mancino', B: null, C: null }, 2024: { A: 'Dannis', B: 'Alan Claro', C: null } };
 const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr 1.25fr">
     ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}<button class="aba" role="tab" aria-selected="${aba === 'campeoes'}" data-acao="abaFin" data-v="campeoes">🏆 CAMPEÕES</button></div>`;
 // aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
