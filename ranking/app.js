@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101113911';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101113911';
-import { REGULAMENTO } from './regulamento.js?v=20270101113911';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101113911';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101113911';
+import * as M from './motor.js?v=20270101130929';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130929';
+import { REGULAMENTO } from './regulamento.js?v=20270101130929';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130929';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130929';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,7 +170,7 @@ const COLS = 'id,user_id,nome,grupo,celular,mostrar_niver,standby,foto_url,admin
 async function rpcLista(nome) { const { data, error } = await sb.rpc(nome); if (error) throw error; return data || []; }
 async function carregar() {
   // tudo que não depende de nada vai junto (menos idas e voltas = abre mais rápido)
-  const extras = Promise.all([sb.from('cobrancas').select('*').order('criado_em'), todas(() => sb.from('pagamentos').select('*').order('cobranca').order('jogador')), todas(() => sb.from('finals_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('temporada_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('torneio_jogos').select('*').order('criado_em')), todas(() => sb.from('torneio_inscricao').select('*').order('torneio').order('jogador')), todas(() => sb.from('aceite_termos').select('*').order('ano').order('jogador'))]);
+  const extras = Promise.all([sb.from('cobrancas').select('*').order('criado_em'), todas(() => sb.from('pagamentos').select('*').order('cobranca').order('jogador')), todas(() => sb.from('finals_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('temporada_resposta').select('*').order('ano').order('jogador')), todas(() => sb.from('torneio_jogos').select('*').order('criado_em')), todas(() => sb.from('torneio_inscricao').select('*').order('torneio').order('jogador')), todas(() => sb.from('aceite_termos').select('*').order('ano').order('jogador')), todas(() => sb.from('comprovantes').select('*').order('enviado_em'))]);
   const [jg, ms, av, pt, cf, fi, fv, fj] = await Promise.all([
     // banco sem a coluna so_torneio (SQL do torneio ainda não rodado): carrega sem ela
     todas(() => sb.from('jogadores').select(COLS).order('id')).then((r) => (r.error && /so_torneio/.test(r.error.message || '') ? todas(() => sb.from('jogadores').select(COLS.replace(',so_torneio', '')).order('id')) : r)),
@@ -191,7 +191,8 @@ async function carregar() {
   S.eu = S.jogadores.find((j) => j.user_id === S.uid) || null;
   const [jogos, meus, niver, emails, backups] = await Promise.all([S.mesAtual ? jogosDoMes(S.mesAtual.id) : [], S.eu ? rpcLista('meus_dados') : [], S.eu ? rpcLista('aniversariantes_hoje') : [], S.eu && S.eu.admin ? rpcLista('admin_emails') : [], S.eu && S.eu.admin ? rpcLista('lista_backups').catch(() => []) : []]);
   S.backups = backups;
-  const [cb, pg, fr, tr, tj, ti, at] = await extras;
+  const [cb, pg, fr, tr, tj, ti, at, cp] = await extras;
+  S.comps = cp.error ? null : cp.data;   // null = tabela dos comprovantes ainda não existe: fica o jeito antigo (WhatsApp)
   S.tjogos = tj.error ? null : tj.data;   // jogos dos torneios (null = ainda não ativado no banco)
   S.cobrancas = cb.error ? [] : cb.data; S.pagamentos = pg.error ? [] : pg.data;
   S.fresp = fr.error ? null : fr.data;   // null = tabela ainda não existe: a pergunta não aparece
@@ -2463,6 +2464,85 @@ function desenharQRs() {
     el.innerHTML = `<img src="${q.createDataURL(5, 2)}" alt="QR Code do Pix de ${esc(el.dataset.valor || '')}" width="200" height="200">`;
   })).catch(() => {});
 }
+// ---------- comprovante do Pix: o jogador manda o print/PDF e o app confere sozinho ----------
+// lê o texto do comprovante (PDF: texto do arquivo; imagem ou PDF escaneado: OCR em português, tudo no celular)
+const meuComp = (c) => S.eu && (S.comps || []).filter((x) => x.cobranca === c.id && x.jogador === S.eu.id).pop();
+let ocrPronto = null;
+const carregarOCR = () => ocrPronto || (ocrPronto = window.Tesseract ? Promise.resolve() : new Promise((ok, erro) => {
+  const sc = document.createElement('script'); sc.src = 'vendor/tesseract-7.0.0/tesseract.min.js'; sc.onload = ok; sc.onerror = () => { ocrPronto = null; erro(new Error('Não consegui carregar o leitor de comprovante. Confira a internet e tente de novo.')); }; document.head.appendChild(sc);
+}));
+async function ocrCanvas(canvas) {
+  await carregarOCR();
+  const base = new URL('vendor/tesseract-7.0.0/', location.href).href;
+  const w = await window.Tesseract.createWorker('por', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, workerBlobURL: false, cacheMethod: 'none' });
+  try { const { data } = await w.recognize(canvas); return data.text || ''; } finally { w.terminate(); }
+}
+// deixa o print legível pro OCR: cinza, tema escuro vira claro, aumenta se for pequeno
+function imagemPraOCR(img) {
+  const k = Math.min(3, Math.max(1, 1400 / img.naturalWidth)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, W, H);
+  const d = ctx.getImageData(0, 0, W, H), px = d.data; let soma = 0;
+  for (let i = 0; i < px.length; i += 4) { const y = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; px[i] = px[i + 1] = px[i + 2] = y; soma += y; }
+  if (soma / (px.length / 4) < 120) for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255 - px[i];
+  ctx.putImageData(d, 0, 0); return c;
+}
+async function textoDoComprovante(arq) {
+  if (arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name)) {
+    const pdfjs = await import(new URL('vendor/pdfjs-4.10.38/pdf.min.mjs', location.href).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs-4.10.38/pdf.worker.min.mjs', location.href).href;
+    const doc = await pdfjs.getDocument({ data: await arq.arrayBuffer() }).promise; let t = '';
+    for (let i = 1; i <= Math.min(doc.numPages, 3); i++) { const pg = await doc.getPage(i); t += (await pg.getTextContent()).items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('') + '\n'; }
+    if (t.replace(/\s/g, '').length > 40) return t;
+    const pg = await doc.getPage(1), vp = pg.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return ocrCanvas(c);
+  }
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('Não consegui abrir essa imagem. Mande um print (PNG/JPG) ou o PDF do banco.')); i.src = url; });
+    return ocrCanvas(imagemPraOCR(img));
+  } finally { URL.revokeObjectURL(url); }
+}
+const MESES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+// tira do texto: valor pago, se o recebedor bate (nome ou chave), data do Pix e o ID da transação (E2E, único de cada Pix)
+function lerComprovante(texto, c) {
+  const t = String(texto || ''), plano = ascii(t).toLowerCase(), junto = plano.replace(/[^a-z0-9@.]/g, '');
+  const valores = [...t.matchAll(/(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/g)].map((m) => Number(m[1].replace(/\./g, '').replace(',', '.')));
+  const alvo = Number(c.valor), valor = valores.find((v) => Math.abs(v - alvo) < 0.005) ?? (valores.length ? Math.max(...valores) : null);
+  const px = pixDe(c), nomeJunto = ascii(px.nome).toLowerCase().replace(/[^a-z0-9]/g, ''), chaveJunta = ascii(px.chave).toLowerCase().replace(/[^a-z0-9@.]/g, '').replace(/^\+55/, '55');
+  const destOk = (nomeJunto.length >= 6 && junto.includes(nomeJunto)) || (chaveJunta.length >= 6 && junto.includes(chaveJunta))
+    || (chaveJunta.includes('@') && junto.includes(chaveJunta.split('@')[0]));
+  // ID E2E: "E" + 8 dígitos do banco + data/hora (aaaammddhhmm) + 11 letras/números; o OCR às vezes troca 0 por O etc. nos dígitos
+  const DIG = { O: '0', o: '0', Q: '0', D: '0', N: '0', I: '1', l: '1', '|': '1', i: '1', S: '5', s: '5', B: '8', Z: '2', z: '2', G: '6' };
+  let e2eM = null;
+  for (const m of t.replace(/\s+/g, '').matchAll(/E[0-9A-Za-z|]{31}/g)) {
+    const cand = 'E' + m[0].slice(1, 21).replace(/[^0-9]/g, (x) => DIG[x] || x) + m[0].slice(21);
+    const v = cand.match(/^E\d{8}(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{4}[A-Za-z0-9]{11}$/);
+    if (v) { e2eM = v; break; }
+  }
+  const e2e = e2eM ? e2eM[0] : null;
+  const datas = [];
+  for (const m of plano.matchAll(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/g)) { const a = m[3].length === 2 ? '20' + m[3] : m[3]; datas.push(`${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`); }
+  for (const m of plano.matchAll(/(\d{1,2})\s*(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(?:de\s+)?(20\d{2})/g)) datas.push(`${m[3]}-${String(MESES_CURTO.indexOf(m[2]) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+  const hoje = hojeISO(), boas = datas.filter((d) => /^20(2[5-9])-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) && d <= hoje).sort();
+  const data = e2eM ? `${e2eM[1]}-${e2eM[2]}-${e2eM[3]}` : (boas.pop() || null);
+  return { valor, destOk: !!destOk, data, e2e };
+}
+async function hashArquivo(arq) {
+  try { const h = await crypto.subtle.digest('SHA-256', await arq.arrayBuffer()); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; }
+}
+const MOTIVO_COMP = { valor: 'valor diferente', destino: 'não achei o recebedor', data: 'data fora do período', e2e: 'sem o ID da transação', repetido: 'comprovante já usado por outra pessoa', sim: 'não respondeu SIM pro ranking' };
+const motivosTxt = (m) => (m || []).map((k) => MOTIVO_COMP[k] || k).join(' · ');
+function caixaComprovante(c, status) {
+  const mc = meuComp(c);
+  const info = mc ? (mc.auto_ok ? '' : `<div class="comp-res comp-rev"><b>📎 Comprovante recebido${mc.enviado_em ? ' em ' + dataBR(mc.enviado_em) : ''}</b><span>A coordenação vai dar uma olhada${mc.motivos && mc.motivos.length ? ' (' + esc(motivosTxt(mc.motivos)) + ')' : ''}. Não precisa mandar no WhatsApp.</span></div>`) : '';
+  return `${info}<form data-form="comprovante" data-id="${c.id}" class="comp-box">
+    <b class="cond" style="font-size:17px">${mc ? 'Mandar outro comprovante' : 'Já pagou? Mande o comprovante aqui'}</b>
+    <span class="dica">Print ou PDF do comprovante do banco. O app confere sozinho (valor, quem recebeu e a data) e, se estiver tudo certo, já confirma o seu pagamento.</span>
+    <label class="rot">📎 Print ou PDF do comprovante<input class="campo" name="arquivo" type="file" accept="image/*,application/pdf" required style="padding:10px"></label>
+    <button class="btn btn-bola" type="submit">Enviar comprovante</button>
+  </form>`;
+}
 function telaPagamentos() {
   const lista = minhasCobrancas();
   return voltar('Pagamentos', 'Anuidade e inscrições · Pix') + `<div class="conteudo">
@@ -2473,13 +2553,12 @@ function telaPagamentos() {
       if (status === 'inscricao') return `<section class="card" style="display:flex;flex-direction:column;gap:10px">${cab}<button class="btn btn-roxo" data-acao="inscrever" data-id="${c.id}">Quero me inscrever</button><span class="dica">Depois de inscrito aparece o Pix da inscrição.</span></section>`;
       const px = pixDe(c), cc = pixCopiaCola(c.valor, c.titulo + ' ' + S.eu.nome, txidDe(c, S.eu), px);
       return `<section class="card" style="display:flex;flex-direction:column;gap:10px">${cab}
-        ${status === 'informado' ? `<p class="dica">Você avisou que pagou${pg && pg.informado_em ? ' em ' + dataBR(pg.informado_em) : ''}. A coordenação confere no extrato e confirma aqui. Se ainda não pagou, use o Pix abaixo.</p>` : ''}
+        ${status === 'informado' && !meuComp(c) ? `<p class="dica">Você avisou que pagou${pg && pg.informado_em ? ' em ' + dataBR(pg.informado_em) : ''}. A coordenação confere no extrato e confirma aqui. Se ainda não pagou, use o Pix abaixo.</p>` : ''}
         <div class="pix-qr" data-qr="${esc(cc)}" data-valor="${esc(real(c.valor))}"><span class="dica">Carregando QR Code…</span></div>
-        <button class="btn btn-roxo" type="button" data-acao="copiarPix" data-cc="${esc(cc)}">Copiar Pix copia e cola</button>
-        <button class="btn btn-linha" type="button" data-acao="copiarPix" data-cc="${esc(px.chave)}" data-ok="Chave Pix copiada.">Copiar chave Pix (${esc(px.tipo)})</button>
-        <span class="dica">No app do banco: Pix → Pagar com QR Code ou Pix copia e cola. O valor (${real(c.valor)}) já vem preenchido.<br>Ou pela chave ${esc(px.tipo)} <b>${esc(px.mostra)}</b> em nome de <b>${esc(px.nome)}</b>.</span>
-        ${c.zap_comprovante ? botaoComprovante(c.zap_comprovante, c.zap_msg || 'Aqui está o comprovante do pagamento: ' + c.titulo, '') : ''}
-        ${status === 'pendente' ? `<button class="btn btn-linha" type="button" data-acao="jaPaguei" data-id="${c.id}">Já paguei</button>` : ''}
+        <button class="btn btn-roxo" type="button" data-acao="copiarPix" data-cc="${esc(px.chave)}" data-ok="Chave Pix copiada.">Copiar chave Pix (${esc(px.tipo)})</button>
+        <span class="dica">No app do banco: Pix → Pagar com chave → cole a chave ${esc(px.tipo)} <b>${esc(px.mostra)}</b> (em nome de <b>${esc(px.nome)}</b>) e digite o valor de <b>${real(c.valor)}</b>.<br>Se preferir, dá pra ler o QR Code acima.</span>
+        ${S.comps ? caixaComprovante(c, status) : `${c.zap_comprovante ? botaoComprovante(c.zap_comprovante, c.zap_msg || 'Aqui está o comprovante do pagamento: ' + c.titulo, '') : ''}
+        ${status === 'pendente' ? `<button class="btn btn-linha" type="button" data-acao="jaPaguei" data-id="${c.id}">Já paguei</button>` : ''}`}
       </section>`;
     }).join('') : '<p class="dica">Nenhum pagamento pra você agora. 👍</p>'}
     <p class="dica">Os pagamentos são feitos por Pix direto na conta da coordenação. Só você e a coordenação veem a sua situação.</p>
@@ -2497,14 +2576,14 @@ function linhasCobranca(c) {
 function adminCobrancas() {
   const cs = S.cobrancas || [], ver = S.admin.cobVer, conf = S.admin.cobApagar;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Cobranças (Pix)</b>
-    <span class="dica">Pix na chave ${PIX.tipo} ${PIX.mostra} (${esc(PIX.nome)}). O jogador avisa "Já paguei"; confira no extrato e toque em Confirmar. Só a coordenação vê esta lista.</span>
+    <span class="dica">${S.comps ? 'O jogador manda o comprovante pelo app. Se o app conferir tudo (respondeu SIM, valor certo, pago pra chave certa, data depois do início e comprovante que ninguém mais usou), já marca PAGO sozinho. O resto fica em "Pra você olhar".' : `Pix na chave ${PIX.tipo} ${PIX.mostra} (${esc(PIX.nome)}). O jogador avisa "Já paguei"; confira no extrato e toque em Confirmar.`} Só a coordenação vê esta lista.</span>
     ${cs.map((c) => {
       const ls = linhasCobranca(c), n = (st) => ls.filter((x) => x.status === st).length, aberta = ver === c.id;
       return `<div class="patro-adm">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(c.titulo)}</b><div class="dica">${real(c.valor)}${c.vence ? ' · vence ' + dataBR(c.vence) : ''} · ${c.tipo === 'todos' ? 'todos do ranking' : 'quem se inscrever' + (c.aberta ? ' (aberta)' : ' (fechada)')}${c.inicio > hojeISO() ? ' · aparece em ' + dataBR(c.inicio) : ''}</div></div></div>
-        <div class="cob-cont"><span><b style="color:var(--verde)">${n('pago')}</b> pagos</span><span><b style="color:#6B4A00">${n('informado')}</b> avisaram</span><span><b style="color:var(--verm)">${n('pendente')}</b> pendentes</span>${c.tipo === 'todos' ? '' : `<span><b>${ls.length}</b> inscritos</span>`}</div>
+        ${S.comps ? resumoComps(c, ls) : ''}<div class="cob-cont"><span><b style="color:var(--verde)">${n('pago')}</b> pagos</span><span><b style="color:#6B4A00">${n('informado')}</b> avisaram</span><span><b style="color:var(--verm)">${n('pendente')}</b> pendentes</span>${c.tipo === 'todos' ? '' : `<span><b>${ls.length}</b> inscritos</span>`}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="cobVer" data-id="${c.id}" aria-expanded="${aberta}">${aberta ? 'Fechar lista' : 'Ver lista'}</button><button type="button" class="btn btn-linha" data-acao="cobPlanilha" data-id="${c.id}">Baixar planilha</button></div>
-        ${aberta ? `<div class="cob-lista">${ls.map(({ j, pg, status }) => `<div class="cob-linha"><span style="min-width:0;flex-grow:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}</b><small class="dica">Grupo ${esc(j.grupo || '–')}${pg && pg.informado_em && status !== 'pendente' ? ' · avisou ' + dataBR(pg.informado_em) : ''}${pg && pg.pago_em && status === 'pago' ? ' · conf. ' + dataBR(pg.pago_em) : ''}</small></span>
+        ${aberta ? `<div class="cob-lista">${ls.map(({ j, pg, status }) => `<div class="cob-linha"><span style="min-width:0;flex-grow:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}</b><small class="dica">Grupo ${esc(j.grupo || '–')}${pg && pg.informado_em && status !== 'pendente' ? ' · avisou ' + dataBR(pg.informado_em) : ''}${pg && pg.pago_em && status === 'pago' ? ' · conf. ' + dataBR(pg.pago_em) : ''}</small>${compAdmin(c, j)}</span>
             ${status === 'pago' ? `<span class="tag" style="background:#E3F0E8;color:var(--verde)">PAGO</span><button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px" data-acao="cobDesfazer" data-c="${c.id}" data-j="${j.id}" aria-label="Desfazer pagamento de ${esc(j.nome)}">Desfazer</button>`
               : `${status === 'informado' ? '<span class="tag" style="background:#FFF3D6;color:#6B4A00">AVISOU</span>' : ''}<button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px;background:var(--verde);color:#fff;border-color:var(--verde)" data-acao="cobConfirmar" data-c="${c.id}" data-j="${j.id}" aria-label="Confirmar pagamento de ${esc(j.nome)}">Confirmar</button>`}
             ${c.tipo === 'inscricao' ? `<button type="button" class="ic-mini" data-acao="cobTirar" data-c="${c.id}" data-j="${j.id}" aria-label="Tirar ${esc(j.nome)} da lista">✕</button>` : ''}</div>`).join('') || '<p class="dica">Ninguém ainda.</p>'}</div>` : ''}
@@ -2526,6 +2605,23 @@ function adminCobrancas() {
       <label class="rot">Frase da mensagem<input class="campo" name="zapM" maxlength="200" placeholder="Aqui está a minha inscrição…"></label></div>
       <button type="submit" class="btn btn-roxo">Criar cobrança</button>
     </form></section>`;
+}
+// comprovantes no Admin: resumo da cobrança e a situação de cada jogador
+const compsDe = (c, jId) => (S.comps || []).filter((x) => x.cobranca === c.id && x.jogador === jId);
+function compAdmin(c, j) {
+  const x = compsDe(c, j.id).pop(); if (!x) return '';
+  const lido = [x.valor != null ? real(x.valor) : 'valor não lido', x.data_pix ? dataBR(x.data_pix) : ''].filter(Boolean).join(' · ');
+  return `<small class="comp-adm ${x.auto_ok ? 'ok' : 'rev'}">${x.auto_ok ? '✓ conferido pelo app' : '⚠ ' + esc(motivosTxt(x.motivos) || 'pra olhar')} · ${esc(lido)} · <button type="button" class="comp-ver" data-acao="compVer" data-arq="${esc(x.arquivo)}">ver comprovante</button></small>`;
+}
+function resumoComps(c, ls) {
+  const ids = new Set(ls.map((x) => x.j.id)), cs = (S.comps || []).filter((x) => x.cobranca === c.id && ids.has(x.jogador));
+  const ult = {}; cs.forEach((x) => { ult[x.jogador] = x; });
+  const us = Object.values(ult), auto = us.filter((x) => x.auto_ok).length;
+  const olhar = ls.filter((l) => l.status !== 'pago' && ult[l.j.id] && !ult[l.j.id].auto_ok).length;
+  const ano = /^anuidade/i.test(c.titulo) ? Number((String(c.titulo).match(/20\d{2}/) || [])[0]) || null : null;
+  const sim = ano && S.tresp ? new Set(S.tresp.filter((r) => r.ano === ano && r.vai).map((r) => r.jogador)) : null;
+  const sem = ls.filter((l) => l.status !== 'pago' && !ult[l.j.id] && (!sim || sim.has(l.j.id))).length;
+  return `<div class="cob-cont comp-resumo"><span><b>${us.length}</b> mandaram comprovante</span><span><b style="color:var(--verde)">${auto}</b> conferidos pelo app</span><span><b style="color:#6B4A00">${olhar}</b> pra você olhar</span><span><b style="color:var(--verm)">${sem}</b> ${sim ? 'disseram SIM e ainda não mandaram' : 'sem comprovante'}</span></div>`;
 }
 function baixarPlanilha(c) {
   const ls = linhasCobranca(c), sit = { pago: 'Pago', informado: 'Avisou que pagou', pendente: 'Pendente' };
@@ -2558,6 +2654,7 @@ function adminPatros() {
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="1" aria-label="Descer ${esc(p.nome)}" ${i === ps.length - 1 ? 'disabled' : ''}>↓</button></div>
       <label class="rot">WhatsApp do patrocinador<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____" value="${esc(foneDoLink(p.link))}"></label>
       <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço" value="${esc(descontoDe(p))}"></label>
+      <label class="rot">Trocar a imagem do anúncio (opcional)<input class="campo" name="arquivo" type="file" accept="image/*" style="padding:10px"></label>
       ${p.link && !foneDoLink(p.link) ? `<span class="dica">Hoje abre: ${esc(p.link)}. Preencha o WhatsApp pra trocar.</span>` : ''}
       ${conf === p.id
         ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroCancelar">Cancelar</button><button type="button" class="btn btn-roxo" style="background:var(--verm)" data-acao="patroApagar" data-id="${p.id}">Confirmar remoção</button></div>`
@@ -2819,14 +2916,19 @@ function adminRespostasTemporada() {
   const vao = [], nao = [], falta = [];
   lista.forEach((j) => { const r = respTemp(j.id); (r ? (r.vai ? vao : nao) : falta).push(j); });
   const termo = (j) => { if (!S.aceites) return ''; const a = aceiteDe(j.id, T), r = respTemp(j.id); return a ? `<small style="color:var(--verde);font-weight:700"> · termo ✓${a.menor ? ' · menor, resp.: ' + esc(a.responsavel_nome || '') : ''}</small>` : r && r.vai ? '<small style="color:var(--verm);font-weight:700"> · sem termo</small>' : ''; };
-  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)} <small class="dica">${esc(j.grupo || '')}</small>${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
+  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
   const bt = (j, v, t, cor) => `<button type="button" class="fin-q${cor ? ' ' + cor : ''}" data-acao="tempMarca" data-id="${j.id}" data-v="${v}">${t}</button>`;
-  const bloco = (tit, cor, xs, botoes) => `<div><b style="font-size:13px;color:${cor}">${tit} (${xs.length})</b>${xs.length ? `<ul style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${xs.map((j) => item(j, botoes(j))).join('')}</ul>` : '<div class="dica">ninguém</div>'}</div>`;
+  // cada bloco: nomes em ordem alfabética, separados por grupo; dá pra abrir/fechar pra não ter que rolar tudo
+  const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+  const bloco = (tit, cor, xs, botoes, aberto) => {
+    const gs = [...new Set(xs.map((j) => j.grupo || ''))].sort((a, b) => (a || 'Z').localeCompare(b || 'Z'));
+    return `<details class="tp-bloco"${aberto ? ' open' : ''}><summary><b style="font-size:14px;color:${cor}">${tit} (${xs.length})</b></summary>${xs.length ? gs.map((g) => { const ys = xs.filter((j) => (j.grupo || '') === g).sort(porNome); return `<div class="tp-grupo"><small class="tp-grupo-t">${g ? 'Grupo ' + esc(g) : 'Sem grupo'} · ${ys.length}</small><ul style="list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${ys.map((j) => item(j, botoes(j))).join('')}</ul></div>`; }).join('') : '<div class="dica">ninguém</div>'}</details>`;
+  };
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Ranking ${T} · quem continua</b>
     <span class="dica">Só a coordenação vê esta lista. Ao iniciar a temporada ${T}, só sai quem disse que não vai (pode pedir pra voltar depois); quem não respondeu continua no ranking. Use o WhatsApp pra cobrar a resposta. Os novos que você aprovar agora já entram como confirmados. "Sem termo": confirmado sem ter aceitado a política e os termos (o app pede quando ele abrir).</span>
-    ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'))}
-    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! 🎾 Você vai continuar no ranking ' + T + '? O ranking começa dia 1º de janeiro e a gente quer saber se você está dentro!\n\nResponde lá no app: é só tocar em *SIM, VAMOS!!!!* (leva 10 segundos).\n\nAinda não baixou o app ou não lembra como entrar? É só abrir este link e seguir o passo a passo:\n👉 ' + LINK_BAIXAR); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); })}
-    ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'))}
+    ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'), false)}
+    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! 🎾 Você vai continuar no ranking ' + T + '? O ranking começa dia 1º de janeiro e a gente quer saber se você está dentro!\n\nResponde lá no app: é só tocar em *SIM, VAMOS!!!!* (leva 10 segundos).\n\nAinda não baixou o app ou não lembra como entrar? É só abrir este link e seguir o passo a passo:\n👉 ' + LINK_BAIXAR); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); }, true)}
+    ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'), false)}
   </section>`;
 }
 function adminRespostasFinals() {
@@ -3260,6 +3362,7 @@ const ACOES = {
     r = await sb.from('config').insert({ chave: 'programacao_' + pr.ano, valor: itens }); if (r.error) throw r.error;
     S.admin.prog = null;
   }, 'Programação salva.'),
+  compVer: async (el) => { const w = window.open('', '_blank'); const r = await sb.storage.from('comprovantes').createSignedUrl(el.dataset.arq, 600); if (r.error) { if (w) w.close(); return toast('Erro: ' + r.error.message); } if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl; },
   copiarPix: async (el) => {
     const t = el.dataset.cc;
     try { await navigator.clipboard.writeText(t); toast(el.dataset.ok || 'Pix copia e cola copiado. Cole no app do seu banco.'); }
@@ -3344,10 +3447,24 @@ const ACOES = {
 };
 async function comTrava(espera, fn, ok) {
   if (espera) toast(espera);
-  try { await fn(); await carregar(); render(); if (ok) toast(ok); } catch (e) { console.error(e); toast('Erro: ' + (e.message || e)); }
+  try { await fn(); await carregar(); render(); if (ok) toast(typeof ok === 'function' ? ok() : ok); } catch (e) { console.error(e); toast('Erro: ' + (e.message || e)); }
 }
 
 const FORMS = {
+  comprovante: (f) => comTrava('Lendo o comprovante… (na primeira vez pode levar uns segundos)', async () => {
+    const c = (S.cobrancas || []).find((x) => x.id === f.dataset.id), arq = f.arquivo.files[0];
+    if (!c || !S.eu) throw new Error('Cobrança não encontrada.');
+    if (!arq) throw new Error('Escolha o print ou o PDF do comprovante.');
+    if (arq.size > 15 * 1024 * 1024) throw new Error('Arquivo maior que 15 MB.');
+    let lido = { valor: null, destOk: false, data: null, e2e: null }, texto = '';
+    try { texto = await textoDoComprovante(arq); lido = lerComprovante(texto, c); } catch (e) { console.warn('comprovante', e); }
+    const ext = (arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name)) ? 'pdf' : ((arq.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '') || 'jpg');
+    const caminho = `${S.eu.id}/${c.id}-${Date.now()}.${ext}`;
+    const up = await sb.storage.from('comprovantes').upload(caminho, arq, { contentType: arq.type || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg') }); if (up.error) throw up.error;
+    const r = await sb.rpc('enviar_comprovante', { p_cobranca: c.id, p_arquivo: caminho, p_valor: lido.valor, p_destino_ok: lido.destOk, p_data: lido.data, p_e2e: lido.e2e, p_hash: await hashArquivo(arq) });
+    if (r.error) { await sb.storage.from('comprovantes').remove([caminho]); throw r.error; }
+    S.compResultado = r.data;
+  }, () => (S.compResultado && S.compResultado.auto ? '✓ Comprovante conferido! Seu pagamento já está confirmado. Valeu!' : 'Comprovante recebido! A coordenação vai dar uma olhada, não precisa mandar no WhatsApp.')),
   jogoExtra: (f) => comTrava('Lançando…', async () => {
     const mes = S.mesAtual, a = f.a.value, b = f.b.value; if (!mes) throw new Error('Nenhum mês aberto.');
     if (!a) throw new Error('Escolha o jogador.'); if (a === b) throw new Error('Escolha dois jogadores diferentes.');
@@ -3419,10 +3536,21 @@ const FORMS = {
     const r = await sb.from('cobrancas').insert({ titulo: f.titulo.value.trim(), valor, vence: f.vence.value || null, tipo: f.tipo.value, inicio: f.inicio.value || hojeISO(), aberta: true, ...extra });
     if (r.error) throw r.error;
   }, 'Cobrança criada.'),
-  patroSalvar: (f) => comTrava('', async () => {
-    const fone = f.fone.value.trim();
+  patroSalvar: (f) => comTrava(f.arquivo && f.arquivo.files[0] ? 'Enviando a imagem…' : '', async () => {
+    const fone = f.fone.value.trim(), arq = f.arquivo && f.arquivo.files[0];
     if (fone && soDigitos(fone).length < 10) throw new Error('WhatsApp incompleto: coloque o DDD e o número.');
-    const r = await sb.from('patrocinadores').update({ link: fone ? zap(fone, TEXTO_PATRO) : null }).eq('id', f.dataset.id); if (r.error) throw r.error;
+    const dados = { link: fone ? zap(fone, TEXTO_PATRO) : null };
+    let novoCaminho = null;
+    if (arq) {   // imagem nova: monta a faixa do carrossel igual ao cadastro
+      if (!/^image\//.test(arq.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(arq.name)) throw new Error('Escolha uma imagem (foto ou arquivo de imagem).');
+      if (arq.size > 20 * 1024 * 1024) throw new Error('Imagem maior que 20 MB.');
+      const { blob, fundo } = await montarFaixa(arq);
+      novoCaminho = `${Date.now()}-faixa.jpg`;
+      const up = await sb.storage.from('patrocinadores').upload(novoCaminho, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      dados.logo_url = sb.storage.from('patrocinadores').getPublicUrl(novoCaminho).data.publicUrl; dados.fundo = fundo;
+    }
+    const r = await sb.from('patrocinadores').update(dados).eq('id', f.dataset.id);
+    if (r.error) { if (novoCaminho) await sb.storage.from('patrocinadores').remove([novoCaminho]); throw r.error; }
     await salvarDesconto(f.dataset.id, f.desconto ? f.desconto.value : '');
   }, 'Patrocinador salvo.'),
   patroNovo: (f) => comTrava('Enviando a imagem…', async () => {
