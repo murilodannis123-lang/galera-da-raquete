@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101130117';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130117';
-import { REGULAMENTO } from './regulamento.js?v=20270101130117';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130117';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130117';
+import * as M from './motor.js?v=20270101130710';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130710';
+import { REGULAMENTO } from './regulamento.js?v=20270101130710';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130710';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130710';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2654,6 +2654,7 @@ function adminPatros() {
         <button type="button" class="ic-mini" data-acao="patroMover" data-id="${p.id}" data-v="1" aria-label="Descer ${esc(p.nome)}" ${i === ps.length - 1 ? 'disabled' : ''}>↓</button></div>
       <label class="rot">WhatsApp do patrocinador<input class="campo" name="fone" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 9____-____" value="${esc(foneDoLink(p.link))}"></label>
       <label class="rot">Desconto pra Galera (opcional)<input class="campo" name="desconto" maxlength="70" autocomplete="off" placeholder="Ex.: 10% em qualquer serviço" value="${esc(descontoDe(p))}"></label>
+      <label class="rot">Trocar a imagem do anúncio (opcional)<input class="campo" name="arquivo" type="file" accept="image/*" style="padding:10px"></label>
       ${p.link && !foneDoLink(p.link) ? `<span class="dica">Hoje abre: ${esc(p.link)}. Preencha o WhatsApp pra trocar.</span>` : ''}
       ${conf === p.id
         ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="patroCancelar">Cancelar</button><button type="button" class="btn btn-roxo" style="background:var(--verm)" data-acao="patroApagar" data-id="${p.id}">Confirmar remoção</button></div>`
@@ -2917,12 +2918,17 @@ function adminRespostasTemporada() {
   const termo = (j) => { if (!S.aceites) return ''; const a = aceiteDe(j.id, T), r = respTemp(j.id); return a ? `<small style="color:var(--verde);font-weight:700"> · termo ✓${a.menor ? ' · menor, resp.: ' + esc(a.responsavel_nome || '') : ''}</small>` : r && r.vai ? '<small style="color:var(--verm);font-weight:700"> · sem termo</small>' : ''; };
   const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)} <small class="dica">${esc(j.grupo || '')}</small>${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
   const bt = (j, v, t, cor) => `<button type="button" class="fin-q${cor ? ' ' + cor : ''}" data-acao="tempMarca" data-id="${j.id}" data-v="${v}">${t}</button>`;
-  const bloco = (tit, cor, xs, botoes) => `<div><b style="font-size:13px;color:${cor}">${tit} (${xs.length})</b>${xs.length ? `<ul style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${xs.map((j) => item(j, botoes(j))).join('')}</ul>` : '<div class="dica">ninguém</div>'}</div>`;
+  // cada bloco: nomes em ordem alfabética, separados por grupo; dá pra abrir/fechar pra não ter que rolar tudo
+  const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+  const bloco = (tit, cor, xs, botoes, aberto) => {
+    const gs = [...new Set(xs.map((j) => j.grupo || ''))].sort((a, b) => (a || 'Z').localeCompare(b || 'Z'));
+    return `<details class="tp-bloco"${aberto ? ' open' : ''}><summary><b style="font-size:14px;color:${cor}">${tit} (${xs.length})</b></summary>${xs.length ? gs.map((g) => { const ys = xs.filter((j) => (j.grupo || '') === g).sort(porNome); return `<div class="tp-grupo"><small class="tp-grupo-t">${g ? 'Grupo ' + esc(g) : 'Sem grupo'} · ${ys.length}</small><ul style="list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">${ys.map((j) => item(j, botoes(j))).join('')}</ul></div>`; }).join('') : '<div class="dica">ninguém</div>'}</details>`;
+  };
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Ranking ${T} · quem continua</b>
     <span class="dica">Só a coordenação vê esta lista. Ao iniciar a temporada ${T}, só sai quem disse que não vai (pode pedir pra voltar depois); quem não respondeu continua no ranking. Use o WhatsApp pra cobrar a resposta. Os novos que você aprovar agora já entram como confirmados. "Sem termo": confirmado sem ter aceitado a política e os termos (o app pede quando ele abrir).</span>
-    ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'))}
-    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! 🎾 Você vai continuar no ranking ' + T + '? O ranking começa dia 1º de janeiro e a gente quer saber se você está dentro!\n\nResponde lá no app: é só tocar em *SIM, VAMOS!!!!* (leva 10 segundos).\n\nAinda não baixou o app ou não lembra como entrar? É só abrir este link e seguir o passo a passo:\n👉 ' + LINK_BAIXAR); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); })}
-    ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'))}
+    ${bloco('✓ Vão continuar', 'var(--verde)', vao, (j) => bt(j, 'nao', 'Não vai', 'nao'), false)}
+    ${bloco('? Ainda não responderam', '#7A3E0A', falta, (j) => { const z = j.celular && zap(j.celular, 'Fala, ' + j.nome.split(' ')[0] + '! 🎾 Você vai continuar no ranking ' + T + '? O ranking começa dia 1º de janeiro e a gente quer saber se você está dentro!\n\nResponde lá no app: é só tocar em *SIM, VAMOS!!!!* (leva 10 segundos).\n\nAinda não baixou o app ou não lembra como entrar? É só abrir este link e seguir o passo a passo:\n👉 ' + LINK_BAIXAR); return (z ? `<a class="fin-q" href="${esc(z)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(j.nome)}">WhatsApp</a>` : '') + bt(j, 'sim', 'Vai', 'sim') + bt(j, 'nao', 'Não', 'nao'); }, true)}
+    ${bloco('✕ Não vão (standby)', 'var(--verm)', nao, (j) => bt(j, 'sim', 'Vai', 'sim'), false)}
   </section>`;
 }
 function adminRespostasFinals() {
@@ -3530,10 +3536,21 @@ const FORMS = {
     const r = await sb.from('cobrancas').insert({ titulo: f.titulo.value.trim(), valor, vence: f.vence.value || null, tipo: f.tipo.value, inicio: f.inicio.value || hojeISO(), aberta: true, ...extra });
     if (r.error) throw r.error;
   }, 'Cobrança criada.'),
-  patroSalvar: (f) => comTrava('', async () => {
-    const fone = f.fone.value.trim();
+  patroSalvar: (f) => comTrava(f.arquivo && f.arquivo.files[0] ? 'Enviando a imagem…' : '', async () => {
+    const fone = f.fone.value.trim(), arq = f.arquivo && f.arquivo.files[0];
     if (fone && soDigitos(fone).length < 10) throw new Error('WhatsApp incompleto: coloque o DDD e o número.');
-    const r = await sb.from('patrocinadores').update({ link: fone ? zap(fone, TEXTO_PATRO) : null }).eq('id', f.dataset.id); if (r.error) throw r.error;
+    const dados = { link: fone ? zap(fone, TEXTO_PATRO) : null };
+    let novoCaminho = null;
+    if (arq) {   // imagem nova: monta a faixa do carrossel igual ao cadastro
+      if (!/^image\//.test(arq.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(arq.name)) throw new Error('Escolha uma imagem (foto ou arquivo de imagem).');
+      if (arq.size > 20 * 1024 * 1024) throw new Error('Imagem maior que 20 MB.');
+      const { blob, fundo } = await montarFaixa(arq);
+      novoCaminho = `${Date.now()}-faixa.jpg`;
+      const up = await sb.storage.from('patrocinadores').upload(novoCaminho, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      dados.logo_url = sb.storage.from('patrocinadores').getPublicUrl(novoCaminho).data.publicUrl; dados.fundo = fundo;
+    }
+    const r = await sb.from('patrocinadores').update(dados).eq('id', f.dataset.id);
+    if (r.error) { if (novoCaminho) await sb.storage.from('patrocinadores').remove([novoCaminho]); throw r.error; }
     await salvarDesconto(f.dataset.id, f.desconto ? f.desconto.value : '');
   }, 'Patrocinador salvo.'),
   patroNovo: (f) => comTrava('Enviando a imagem…', async () => {

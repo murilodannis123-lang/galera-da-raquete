@@ -1,1 +1,1 @@
-20270101130117 Comprovante pelo app com conferência automática
+20270101130710 Trocar imagem do patrocinador + listas do 2027 por grupo e ordem alfabética
