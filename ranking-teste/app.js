@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101125804';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101125804';
-import { REGULAMENTO } from './regulamento.js?v=20270101125804';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101125804';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101125804';
+import * as M from './motor.js?v=20270101130117';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130117';
+import { REGULAMENTO } from './regulamento.js?v=20270101130117';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130117';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130117';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2618,8 +2618,10 @@ function resumoComps(c, ls) {
   const ult = {}; cs.forEach((x) => { ult[x.jogador] = x; });
   const us = Object.values(ult), auto = us.filter((x) => x.auto_ok).length;
   const olhar = ls.filter((l) => l.status !== 'pago' && ult[l.j.id] && !ult[l.j.id].auto_ok).length;
-  const sem = ls.filter((l) => l.status !== 'pago' && !ult[l.j.id]).length;
-  return `<div class="cob-cont comp-resumo"><span><b>${us.length}</b> mandaram comprovante</span><span><b style="color:var(--verde)">${auto}</b> conferidos pelo app</span><span><b style="color:#6B4A00">${olhar}</b> pra você olhar</span><span><b style="color:var(--verm)">${sem}</b> sem comprovante</span></div>`;
+  const ano = /^anuidade/i.test(c.titulo) ? Number((String(c.titulo).match(/20\d{2}/) || [])[0]) || null : null;
+  const sim = ano && S.tresp ? new Set(S.tresp.filter((r) => r.ano === ano && r.vai).map((r) => r.jogador)) : null;
+  const sem = ls.filter((l) => l.status !== 'pago' && !ult[l.j.id] && (!sim || sim.has(l.j.id))).length;
+  return `<div class="cob-cont comp-resumo"><span><b>${us.length}</b> mandaram comprovante</span><span><b style="color:var(--verde)">${auto}</b> conferidos pelo app</span><span><b style="color:#6B4A00">${olhar}</b> pra você olhar</span><span><b style="color:var(--verm)">${sem}</b> ${sim ? 'disseram SIM e ainda não mandaram' : 'sem comprovante'}</span></div>`;
 }
 function baixarPlanilha(c) {
   const ls = linhasCobranca(c), sit = { pago: 'Pago', informado: 'Avisou que pagou', pendente: 'Pendente' };
