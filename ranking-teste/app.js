@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101130710';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130710';
-import { REGULAMENTO } from './regulamento.js?v=20270101130710';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130710';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130710';
+import * as M from './motor.js?v=20270101130929';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130929';
+import { REGULAMENTO } from './regulamento.js?v=20270101130929';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130929';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130929';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2916,7 +2916,7 @@ function adminRespostasTemporada() {
   const vao = [], nao = [], falta = [];
   lista.forEach((j) => { const r = respTemp(j.id); (r ? (r.vai ? vao : nao) : falta).push(j); });
   const termo = (j) => { if (!S.aceites) return ''; const a = aceiteDe(j.id, T), r = respTemp(j.id); return a ? `<small style="color:var(--verde);font-weight:700"> · termo ✓${a.menor ? ' · menor, resp.: ' + esc(a.responsavel_nome || '') : ''}</small>` : r && r.vai ? '<small style="color:var(--verm);font-weight:700"> · sem termo</small>' : ''; };
-  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)} <small class="dica">${esc(j.grupo || '')}</small>${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
+  const item = (j, botoes) => `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}${termo(j)}</span><span style="display:flex;gap:4px;flex-shrink:0">${botoes}</span></li>`;
   const bt = (j, v, t, cor) => `<button type="button" class="fin-q${cor ? ' ' + cor : ''}" data-acao="tempMarca" data-id="${j.id}" data-v="${v}">${t}</button>`;
   // cada bloco: nomes em ordem alfabética, separados por grupo; dá pra abrir/fechar pra não ter que rolar tudo
   const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
