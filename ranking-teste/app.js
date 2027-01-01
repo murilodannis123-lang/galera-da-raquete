@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270101130929';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101130929';
-import { REGULAMENTO } from './regulamento.js?v=20270101130929';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101130929';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101130929';
+import * as M from './motor.js?v=20270101132413';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270101132413';
+import { REGULAMENTO } from './regulamento.js?v=20270101132413';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270101132413';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270101132413';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2548,7 +2548,8 @@ function telaPagamentos() {
   return voltar('Pagamentos', 'Anuidade e inscrições · Pix') + `<div class="conteudo">
     ${lista.length ? lista.map(({ c, pg, status }) => {
       const cab = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b class="cond" style="font-size:20px">${esc(c.titulo)}</b><div class="dica">${real(c.valor)}${c.vence ? ' · vence ' + dataBR(c.vence) : ''}</div></div>
-        ${status === 'pago' ? '<span class="tag" style="background:#E3F0E8;color:var(--verde)">PAGO</span>' : status === 'informado' ? '<span class="tag" style="background:#FFF3D6;color:#6B4A00">CONFERINDO</span>' : status === 'pendente' ? '<span class="tag" style="background:#FDECEC;color:var(--verm)">PENDENTE</span>' : '<span class="tag" style="background:#EFEAF8;color:var(--roxo)">INSCRIÇÕES ABERTAS</span>'}</div>`;
+        ${status === 'cortesia' ? '<span class="tag tag-cortesia">🎁 CORTESIA</span>' : status === 'pago' ? '<span class="tag" style="background:#E3F0E8;color:var(--verde)">PAGO</span>' : status === 'informado' ? '<span class="tag" style="background:#FFF3D6;color:#6B4A00">CONFERINDO</span>' : status === 'pendente' ? '<span class="tag" style="background:#FDECEC;color:var(--verm)">PENDENTE</span>' : '<span class="tag" style="background:#EFEAF8;color:var(--roxo)">INSCRIÇÕES ABERTAS</span>'}</div>`;
+      if (status === 'cortesia') return `<section class="card">${cab}<p class="dica" style="margin-top:6px">🎁 Cortesia da coordenação: você não precisa pagar. Bom ranking!</p></section>`;
       if (status === 'pago') return `<section class="card">${cab}<p class="dica" style="margin-top:6px">✓ Pagamento confirmado pela coordenação${pg && pg.pago_em ? ' em ' + dataBR(pg.pago_em) : ''}. Obrigado!</p></section>`;
       if (status === 'inscricao') return `<section class="card" style="display:flex;flex-direction:column;gap:10px">${cab}<button class="btn btn-roxo" data-acao="inscrever" data-id="${c.id}">Quero me inscrever</button><span class="dica">Depois de inscrito aparece o Pix da inscrição.</span></section>`;
       const px = pixDe(c), cc = pixCopiaCola(c.valor, c.titulo + ' ' + S.eu.nome, txidDe(c, S.eu), px);
@@ -2569,7 +2570,7 @@ function linhasCobranca(c) {
   const base = c.tipo === 'todos'
     ? S.jogadores.filter((j) => j.ativo && j.joga && !j.pendente)
     : (S.pagamentos || []).filter((p) => p.cobranca === c.id).map((p) => porId(p.jogador)).filter(Boolean);
-  const ordem = { informado: 0, pendente: 1, pago: 2 };
+  const ordem = { informado: 0, pendente: 1, pago: 2, cortesia: 3 };
   return base.map((j) => { const pg = (S.pagamentos || []).find((p) => p.cobranca === c.id && p.jogador === j.id); return { j, pg, status: pg ? pg.status : 'pendente' }; })
     .sort((a, b) => ordem[a.status] - ordem[b.status] || a.j.nome.localeCompare(b.j.nome));
 }
@@ -2581,11 +2582,12 @@ function adminCobrancas() {
       const ls = linhasCobranca(c), n = (st) => ls.filter((x) => x.status === st).length, aberta = ver === c.id;
       return `<div class="patro-adm">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(c.titulo)}</b><div class="dica">${real(c.valor)}${c.vence ? ' · vence ' + dataBR(c.vence) : ''} · ${c.tipo === 'todos' ? 'todos do ranking' : 'quem se inscrever' + (c.aberta ? ' (aberta)' : ' (fechada)')}${c.inicio > hojeISO() ? ' · aparece em ' + dataBR(c.inicio) : ''}</div></div></div>
-        ${S.comps ? resumoComps(c, ls) : ''}<div class="cob-cont"><span><b style="color:var(--verde)">${n('pago')}</b> pagos</span><span><b style="color:#6B4A00">${n('informado')}</b> avisaram</span><span><b style="color:var(--verm)">${n('pendente')}</b> pendentes</span>${c.tipo === 'todos' ? '' : `<span><b>${ls.length}</b> inscritos</span>`}</div>
+        ${S.comps ? resumoComps(c, ls) : ''}<div class="cob-cont"><span><b style="color:var(--verde)">${n('pago')}</b> pagos</span><span><b style="color:#6B4A00">${n('informado')}</b> avisaram</span><span><b style="color:var(--verm)">${n('pendente')}</b> pendentes</span>${n('cortesia') ? `<span><b style="color:#8A5A00">${n('cortesia')}</b> cortesia</span>` : ''}${c.tipo === 'todos' ? '' : `<span><b>${ls.length}</b> inscritos</span>`}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-linha" data-acao="cobVer" data-id="${c.id}" aria-expanded="${aberta}">${aberta ? 'Fechar lista' : 'Ver lista'}</button><button type="button" class="btn btn-linha" data-acao="cobPlanilha" data-id="${c.id}">Baixar planilha</button></div>
-        ${aberta ? `<div class="cob-lista">${ls.map(({ j, pg, status }) => `<div class="cob-linha"><span style="min-width:0;flex-grow:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}</b><small class="dica">Grupo ${esc(j.grupo || '–')}${pg && pg.informado_em && status !== 'pendente' ? ' · avisou ' + dataBR(pg.informado_em) : ''}${pg && pg.pago_em && status === 'pago' ? ' · conf. ' + dataBR(pg.pago_em) : ''}</small>${compAdmin(c, j)}</span>
-            ${status === 'pago' ? `<span class="tag" style="background:#E3F0E8;color:var(--verde)">PAGO</span><button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px" data-acao="cobDesfazer" data-c="${c.id}" data-j="${j.id}" aria-label="Desfazer pagamento de ${esc(j.nome)}">Desfazer</button>`
-              : `${status === 'informado' ? '<span class="tag" style="background:#FFF3D6;color:#6B4A00">AVISOU</span>' : ''}<button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px;background:var(--verde);color:#fff;border-color:var(--verde)" data-acao="cobConfirmar" data-c="${c.id}" data-j="${j.id}" aria-label="Confirmar pagamento de ${esc(j.nome)}">Confirmar</button>`}
+        <form data-form="cobCortesia" data-id="${c.id}" class="cort-form"><label class="rot" style="flex:1;min-width:0">🎁 Dar cortesia (escreva o nome)<input class="campo" name="nome" list="cort-${c.id}" autocomplete="off" placeholder="Nome do jogador" required></label><datalist id="cort-${c.id}">${ls.filter((x) => x.status !== 'cortesia').map((x) => `<option value="${esc(x.j.nome)}"></option>`).join('')}</datalist><button type="submit" class="btn btn-linha cort-bt">Dar cortesia</button></form>
+        ${aberta ? `<div class="cob-lista">${ls.map(({ j, pg, status }) => `<div class="cob-linha"><span style="min-width:0;flex-grow:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.nome)}</b><small class="dica">Grupo ${esc(j.grupo || '–')}${pg && pg.informado_em && status !== 'pendente' ? ' · avisou ' + dataBR(pg.informado_em) : ''}${pg && pg.pago_em && status === 'pago' ? ' · conf. ' + dataBR(pg.pago_em) : ''}${status === 'cortesia' ? ' · cortesia da coordenação' : ''}</small>${compAdmin(c, j)}</span>
+            ${status === 'cortesia' ? `<span class="tag tag-cortesia">🎁 CORTESIA</span><button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px" data-acao="cobDesfazer" data-c="${c.id}" data-j="${j.id}" aria-label="Tirar a cortesia de ${esc(j.nome)}">Desfazer</button>` : status === 'pago' ? `<span class="tag" style="background:#E3F0E8;color:var(--verde)">PAGO</span><button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px" data-acao="cobDesfazer" data-c="${c.id}" data-j="${j.id}" aria-label="Desfazer pagamento de ${esc(j.nome)}">Desfazer</button>`
+              : `${status === 'informado' ? '<span class="tag" style="background:#FFF3D6;color:#6B4A00">AVISOU</span>' : ''}<button type="button" class="ic-mini" style="width:auto;padding:0 10px;font-size:12px;background:var(--verde);color:#fff;border-color:var(--verde)" data-acao="cobConfirmar" data-c="${c.id}" data-j="${j.id}" aria-label="Confirmar pagamento de ${esc(j.nome)}">Confirmar</button><button type="button" class="ic-mini" style="width:auto;padding:0 8px;font-size:12px" data-acao="cobCortesia" data-c="${c.id}" data-j="${j.id}" aria-label="Dar cortesia pra ${esc(j.nome)}">🎁</button>`}
             ${c.tipo === 'inscricao' ? `<button type="button" class="ic-mini" data-acao="cobTirar" data-c="${c.id}" data-j="${j.id}" aria-label="Tirar ${esc(j.nome)} da lista">✕</button>` : ''}</div>`).join('') || '<p class="dica">Ninguém ainda.</p>'}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap">${c.tipo === 'inscricao' ? `<button type="button" class="btn btn-linha" style="flex:1" data-acao="cobAbrir" data-id="${c.id}">${c.aberta ? 'Fechar inscrições' : 'Reabrir inscrições'}</button>` : ''}
           ${conf === c.id ? `<button type="button" class="btn btn-linha" style="flex:1" data-acao="cobCancelar">Cancelar</button><button type="button" class="btn btn-roxo" style="flex:1;background:var(--verm)" data-acao="cobApagar" data-id="${c.id}">Apagar de vez</button>`
@@ -2617,14 +2619,15 @@ function resumoComps(c, ls) {
   const ids = new Set(ls.map((x) => x.j.id)), cs = (S.comps || []).filter((x) => x.cobranca === c.id && ids.has(x.jogador));
   const ult = {}; cs.forEach((x) => { ult[x.jogador] = x; });
   const us = Object.values(ult), auto = us.filter((x) => x.auto_ok).length;
-  const olhar = ls.filter((l) => l.status !== 'pago' && ult[l.j.id] && !ult[l.j.id].auto_ok).length;
+  const quites = (st) => st === 'pago' || st === 'cortesia';
+  const olhar = ls.filter((l) => !quites(l.status) && ult[l.j.id] && !ult[l.j.id].auto_ok).length;
   const ano = /^anuidade/i.test(c.titulo) ? Number((String(c.titulo).match(/20\d{2}/) || [])[0]) || null : null;
   const sim = ano && S.tresp ? new Set(S.tresp.filter((r) => r.ano === ano && r.vai).map((r) => r.jogador)) : null;
-  const sem = ls.filter((l) => l.status !== 'pago' && !ult[l.j.id] && (!sim || sim.has(l.j.id))).length;
+  const sem = ls.filter((l) => !quites(l.status) && !ult[l.j.id] && (!sim || sim.has(l.j.id))).length;
   return `<div class="cob-cont comp-resumo"><span><b>${us.length}</b> mandaram comprovante</span><span><b style="color:var(--verde)">${auto}</b> conferidos pelo app</span><span><b style="color:#6B4A00">${olhar}</b> pra você olhar</span><span><b style="color:var(--verm)">${sem}</b> ${sim ? 'disseram SIM e ainda não mandaram' : 'sem comprovante'}</span></div>`;
 }
 function baixarPlanilha(c) {
-  const ls = linhasCobranca(c), sit = { pago: 'Pago', informado: 'Avisou que pagou', pendente: 'Pendente' };
+  const ls = linhasCobranca(c), sit = { pago: 'Pago', informado: 'Avisou que pagou', pendente: 'Pendente', cortesia: 'Cortesia' };
   const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const linhas = [['Nome', 'Grupo', 'Celular', 'Cobrança', 'Valor', 'Vencimento', 'Situação', 'Avisou em', 'Confirmado em']]
     .concat(ls.map(({ j, pg, status }) => [j.nome, j.grupo || '', j.celular || '', c.titulo, Number(c.valor).toFixed(2).replace('.', ','), dataBR(c.vence), sit[status], pg ? dataBR(pg.informado_em) : '', pg ? dataBR(pg.pago_em) : '']));
@@ -2635,7 +2638,7 @@ function baixarPlanilha(c) {
 }
 async function marcarPagamento(cId, jId, status) {
   const ja = (S.pagamentos || []).find((p) => p.cobranca === cId && p.jogador === jId);
-  const dados = status === 'pago' ? { status: 'pago', pago_em: new Date().toISOString() } : { status: 'pendente', pago_em: null };
+  const dados = status === 'pago' || status === 'cortesia' ? { status, pago_em: new Date().toISOString() } : { status: 'pendente', pago_em: null };
   const r = ja ? await sb.from('pagamentos').update(dados).eq('cobranca', cId).eq('jogador', jId) : await sb.from('pagamentos').insert({ cobranca: cId, jogador: jId, ...dados });
   if (r.error) throw r.error;
 }
@@ -3373,6 +3376,7 @@ const ACOES = {
   cobVer: (el) => { S.admin.cobVer = S.admin.cobVer === el.dataset.id ? null : el.dataset.id; render(); },
   cobPlanilha: (el) => { const c = (S.cobrancas || []).find((x) => x.id === el.dataset.id); if (c) baixarPlanilha(c); },
   cobConfirmar: (el) => comTrava('', () => marcarPagamento(el.dataset.c, el.dataset.j, 'pago'), 'Pagamento confirmado.'),
+  cobCortesia: (el) => comTrava('', () => marcarPagamento(el.dataset.c, el.dataset.j, 'cortesia'), 'Cortesia marcada.'),
   cobDesfazer: (el) => comTrava('', () => marcarPagamento(el.dataset.c, el.dataset.j, 'pendente'), 'Voltou pra pendente.'),
   cobTirar: (el) => comTrava('', async () => { const r = await sb.from('pagamentos').delete().eq('cobranca', el.dataset.c).eq('jogador', el.dataset.j); if (r.error) throw r.error; }, 'Tirado da lista.'),
   cobAbrir: (el) => comTrava('', async () => { const c = (S.cobrancas || []).find((x) => x.id === el.dataset.id); const r = await sb.from('cobrancas').update({ aberta: !c.aberta }).eq('id', c.id); if (r.error) throw r.error; }, ''),
@@ -3451,6 +3455,14 @@ async function comTrava(espera, fn, ok) {
 }
 
 const FORMS = {
+  cobCortesia: (f) => comTrava('', async () => {
+    const c = (S.cobrancas || []).find((x) => x.id === f.dataset.id); if (!c) throw new Error('Cobrança não encontrada.');
+    const norm = (t) => ascii(t).toLowerCase().trim().replace(/\s+/g, ' '), alvo = norm(f.nome.value);
+    const ls = linhasCobranca(c).map((x) => x.j), ach = ls.filter((j) => norm(j.nome) === alvo);
+    const j = ach.length === 1 ? ach[0] : (() => { const p = ls.filter((x) => norm(x.nome).includes(alvo)); return p.length === 1 ? p[0] : null; })();
+    if (!j) throw new Error(alvo ? 'Não achei um nome só com "' + f.nome.value.trim() + '". Escolha da lista.' : 'Escreva o nome.');
+    await marcarPagamento(c.id, j.id, 'cortesia'); S.cortNome = j.nome;
+  }, () => 'Cortesia marcada pra ' + (S.cortNome || '') + '.'),
   comprovante: (f) => comTrava('Lendo o comprovante… (na primeira vez pode levar uns segundos)', async () => {
     const c = (S.cobrancas || []).find((x) => x.id === f.dataset.id), arq = f.arquivo.files[0];
     if (!c || !S.eu) throw new Error('Cobrança não encontrada.');
