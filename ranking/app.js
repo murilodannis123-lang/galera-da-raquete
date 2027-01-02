@@ -1885,6 +1885,11 @@ const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-tem
 // aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
 // campeão do ranking (Dynamics) de cada ano: 1º do geral no fim da temporada
 const CAMPEOES_RANKING = { 2026: 'Eduardo Mancino', 2025: 'Eduardo Mancino', 2024: 'Gerson' };
+// o Admin pode corrigir/completar os campeões (config campeoes_edit = { ano: { A, B, C, R } }); vazio = "nos ajude a lembrar"
+const campEdit = (a) => (S.config.campeoes_edit || {})[a] || {};
+const campFin = (a) => { const e = campEdit(a), b = CAMPEOES_FINALS[a] || {}; return Object.fromEntries(['A', 'B', 'C'].map((g) => [g, g in e ? e[g] || null : b[g] || null])); };
+const campRk = (a) => { const e = campEdit(a); return 'R' in e ? e.R || null : CAMPEOES_RANKING[a] || null; };
+const anosCamp = () => [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING), ...Object.keys(S.config.campeoes_edit || {})].map(Number))];
 // acha o jogador pelo nome (todas as palavras, sem acento) pra puxar a foto; se não achar, só o nome
 const jogPorNome = (n) => { const alvo = semAcento(n).split(/\s+/).filter(Boolean); return S.jogadores.find((x) => alvo.every((w) => semAcento(x.nome).split(/\s+/).includes(w))) || { nome: n }; };
 // Hall dos Campeões: o mesmo bloco pra cada ano (Finals A/B/C + campeão do ranking).
@@ -1910,15 +1915,15 @@ function hallCampeoes() {
   const atual = Object.fromEntries(['A', 'B', 'C'].map((g) => { const { final } = dadosFinals(ano, g); const v = final && final.sets ? vencedor(final) : null;
     return [g, v ? { j: porId(v), vice: porId(v === final.jogador_a ? final.jogador_b : final.jogador_a) } : { txt: final ? nomeCurto(porId(final.jogador_a)) + ' x ' + nomeCurto(porId(final.jogador_b)) : 'a definir' }]; }));
   const doNome = (a, n) => (n ? { j: jogPorNome(n) } : { tipo: 'ajuda', ano: a });
-  const anosAnt = [...new Set([...Object.keys(CAMPEOES_FINALS), ...Object.keys(CAMPEOES_RANKING)].map(Number))].filter((a) => a < ano).sort((a, b) => b - a);
+  const anosAnt = anosCamp().filter((a) => a < ano).sort((a, b) => b - a);
   const antigos = anosAnt
-    .map((a) => { const f = CAMPEOES_FINALS[a] || {}; return bloco(a, Object.fromEntries(['A', 'B', 'C'].map((g) => [g, doNome(a, f[g])])), a in CAMPEOES_RANKING ? doNome(a, CAMPEOES_RANKING[a]) : null); }).join('');
+    .map((a) => { const f = campFin(a); return bloco(a, Object.fromEntries(['A', 'B', 'C'].map((g) => [g, doNome(a, f[g])])), doNome(a, campRk(a))); }).join('');
   const voce = { tipo: 'voce' };
   if (!S.fogosHall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.fogosHall = true; setTimeout(() => fogos(''), 500); }
   return `<div class="hall"><span class="hall-luz" aria-hidden="true"></span>
     <div class="hall-topo"><span class="hall-taca">${TROFEU(64)}</span><b class="hall-tit">Lendas do Portal</b><small class="hall-sub">CAMPEÕES · GALERA DA RAQUETE</small></div>
     <nav class="hall-anos" aria-label="Anos">${[ano, ...anosAnt, ano + 1].map((a) => `<button type="button" class="hall-chip${a === ano ? ' on' : ''}" data-acao="hallAno" data-v="${a}">${a}${a > ano ? ' ✨' : ''}</button>`).join('')}</nav>
-    ${bloco(ano, atual, CAMPEOES_RANKING[ano] ? { j: jogPorNome(CAMPEOES_RANKING[ano]) } : null, 'atual')}
+    ${bloco(ano, atual, campRk(ano) ? { j: jogPorNome(campRk(ano)) } : null, 'atual')}
     ${antigos}
     ${bloco(ano + 1, { A: voce, B: voce, C: voce }, voce, 'prox')}</div>`;
 }
@@ -2091,6 +2096,7 @@ function telaAdmin() {
       <button class="btn btn-roxo" type="submit">Cadastrar</button></form>
     ${adminDesafio()}
     ${adminCobrancas()}
+    ${adminCampeoes()}
     ${adminPatros()}
     <form class="card" data-form="aviso" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:18px">Publicar aviso</b>
       <label class="rot">Tipo<select class="campo" name="tipo"><option>AVISO</option><option>RANKING</option><option>TORNEIO</option><option>CARTAZ</option></select></label>
@@ -2666,6 +2672,22 @@ async function marcarPagamento(cId, jId, status) {
 // ---------- patrocinadores (Admin) ----------
 const TEXTO_PATRO = 'Olá! Vi seu anúncio no app da Galera da Raquete.';
 const foneDoLink = (link) => { const m = /wa\.me\/(\d+)/.exec(link || ''); if (!m) return ''; const d = m[1].replace(/^55(?=\d{10,11}$)/, ''); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d; };
+// Admin: campeões das Lendas do Portal (Finals A/B/C e campeão do ranking), ano a ano
+function adminCampeoes() {
+  const atual = anoFinals(), anos = [...new Set([...anosCamp(), atual])].filter((a) => a <= atual).sort((a, b) => b - a);
+  const a = anos.includes(S.admin.campAno) ? S.admin.campAno : anos[0], f = campFin(a), r = campRk(a), doApp = a === atual;
+  const nomes = [...new Set(S.jogadores.map((j) => j.nome))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+  const campo = (k, rot, v) => `<label class="rot">${rot}<input class="campo" name="${k}" list="camp-nomes" autocomplete="off" value="${esc(v || '')}" placeholder="vazio = nos ajude a lembrar"></label>`;
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><b class="cond" style="font-size:20px">Lendas do Portal · campeões</b>
+    <span class="dica">Escolha o ano e escreva o nome de cada campeão (o app sugere os nomes cadastrados; quem não tem cadastro aparece com as iniciais). Deixe vazio pra aparecer "Nos ajude a lembrar".</span>
+    <div class="hall-anos" style="justify-content:flex-start">${anos.map((x) => `<button type="button" class="ano-chip adm${x === a ? ' on' : ''}" data-acao="campAno" data-v="${x}">${x}</button>`).join('')}</div>
+    <form data-form="campSalvar" data-ano="${a}" style="display:flex;flex-direction:column;gap:8px">
+      ${doApp ? `<span class="dica">Finals ${a}: os campeões dos grupos saem sozinhos dos jogos do app.</span>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${campo('A', 'Finals · Grupo A', f.A)}${campo('B', 'Finals · Grupo B', f.B)}</div>${campo('C', 'Finals · Grupo C', f.C)}`}
+      ${campo('R', 'Campeão do ranking ' + a + ' (1º do Dynamics)', r)}
+      <datalist id="camp-nomes">${nomes.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <button class="btn btn-roxo" type="submit">Salvar campeões de ${a}</button>
+    </form></section>`;
+}
 function adminPatros() {
   const ps = S.patros, conf = S.admin.patroApagar;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px"><b class="cond" style="font-size:20px">Patrocinadores (${ps.length})</b>
@@ -3198,6 +3220,7 @@ const ACOES = {
   abertura: () => abertura(true),
   embreve: () => toast('Em breve no app.'),
   abaRk: (el) => { S.abaRk = el.dataset.v; render(); },
+  campAno: (el) => { S.admin.campAno = Number(el.dataset.v); render(); },
   anoTela: (el) => { S[el.dataset.k] = Number(el.dataset.v); S.reiAberto = null; render(); },
   vistaFin: (el) => { S.vistaFin = el.dataset.v; render(); },
   abaFin: (el) => { S.abaFin = el.dataset.v; if (location.hash !== '#/finals') location.hash = '#/finals'; else render(); },
@@ -3476,6 +3499,14 @@ async function comTrava(espera, fn, ok) {
 }
 
 const FORMS = {
+  campSalvar: (f) => comTrava('', async () => {
+    const a = f.dataset.ano, limpa = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    const todos = { ...(S.config.campeoes_edit || {}) }, novo = { ...(todos[a] || {}) };
+    ['A', 'B', 'C', 'R'].forEach((k) => { if (f[k]) novo[k] = limpa(f[k].value); });
+    todos[a] = novo;
+    let r = await sb.from('config').delete().eq('chave', 'campeoes_edit'); if (r.error) throw r.error;
+    r = await sb.from('config').insert({ chave: 'campeoes_edit', valor: todos }); if (r.error) throw r.error;
+  }, 'Campeões salvos. Já aparecem nas Lendas do Portal.'),
   cobCortesia: (f) => comTrava('', async () => {
     const c = (S.cobrancas || []).find((x) => x.id === f.dataset.id); if (!c) throw new Error('Cobrança não encontrada.');
     const norm = (t) => ascii(t).toLowerCase().trim().replace(/\s+/g, ' '), alvo = norm(f.nome.value);
