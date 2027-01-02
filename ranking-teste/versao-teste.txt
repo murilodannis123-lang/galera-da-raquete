@@ -1,1 +1,1 @@
-20270102124934 Admin: editar campeões das Lendas do Portal
+20270102130236 Admin: mudar jogador de grupo

@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270102124934';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270102124934';
-import { REGULAMENTO } from './regulamento.js?v=20270102124934';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270102124934';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270102124934';
+import * as M from './motor.js?v=20270102130236';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270102130236';
+import { REGULAMENTO } from './regulamento.js?v=20270102130236';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270102130236';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270102130236';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2175,6 +2175,7 @@ function abrirOpcoesJogador(id, modo) {
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><button class="btn btn-linha" type="button" data-f="finSim">Vai</button><button class="btn btn-linha" type="button" style="color:var(--verm)" data-f="finNao">Não vai</button><button class="btn btn-linha" type="button" data-f="finLimpa">Sem resposta</button></div></div>` : ''}
         <button class="btn btn-roxo" type="button" data-f="standby">${j.standby ? 'Tirar do standby' : 'Colocar em standby'}</button>
         <span class="dica" style="margin-top:-4px">${j.standby ? 'Volta à classificação e a ter jogo a partir da próxima rodada.' : 'Sai da classificação e fica sem jogo a partir da próxima rodada (regra 8.2). Se o jogo deste mês ainda não tem placar, vira WO pro adversário.'}</span>
+        ${j.ativo && j.joga ? `<div class="grp-adm"><b style="font-size:14px">${preTemporada() ? 'Grupo no ranking ' + proxTemporada() : 'Mudar de grupo'}</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${['A', 'B', 'C'].map((x) => `<button class="btn ${j.grupo === x ? 'btn-roxo' : 'btn-linha'}" type="button" data-f="grupo" data-g="${x}" aria-pressed="${j.grupo === x}">Grupo ${x}</button>`).join('')}</div><span class="dica">${preTemporada() ? `Hoje no ${grupoDe(j)}${grupoDe(j) !== j.grupo ? ` · vai pro ${j.grupo} em ${proxTemporada()}` : ''}. Vale quando a coordenação iniciar a temporada ${proxTemporada()}.` : 'Muda na hora: a pontuação continua a mesma.'}</span></div>` : ''}
         ${j.ativo && j.joga ? '<button class="btn btn-linha" type="button" data-f="editar">Editar posição e pontos…</button>' : ''}
         <button class="btn btn-linha" type="button" style="color:var(--verm)" data-f="pedir">Tirar do ranking…</button>
         <button class="btn btn-linha" type="button" data-f="fechar">Cancelar</button>`}</div>`;
@@ -2187,6 +2188,7 @@ function abrirOpcoesJogador(id, modo) {
     const f = e.target.closest('[data-f]') && e.target.closest('[data-f]').dataset.f;
     if (e.target === d || f === 'fechar') return fechar();
     if (f === 'pedir') return pintar(true);
+    if (f === 'grupo') { const gN = e.target.closest('[data-f]').dataset.g; if (gN === j.grupo) return; fechar(); comTrava('', () => mudarGrupo(j, gN), preTemporada() ? `${j.nome} vai pro grupo ${gN} no ranking ${proxTemporada()}.` : `${j.nome} agora está no grupo ${gN}.`); return; }
     if (f === 'editar') { if (S.simTemporada) { toast('Volte a ver o ' + anoRanking() + ' (Admin → prévia) antes de editar.'); return; } pintar('editar'); return dicaPosicao(d, j); }
     if (f === 'salvarPts') { const v = lerEditarPontos(d); if (!v) return; fechar(); comTrava('Salvando…', () => salvarEdicaoJogador(j, v), 'Posição e pontos de ' + j.nome + ' salvos.'); return; }
     if (f === 'voltar') return pintar(false);
@@ -2825,10 +2827,30 @@ const MUDANCAS_GRUPO = { 2027: { 'Vitor Abate': 'B', 'Vinícius Squarizzi': 'B',
 const SUBIDA_NO_FIM = false;
 const REBAIXA = 0;   // quantos descem de cada grupo (A→B e B→C). 0 = rebaixamentos pausados pela coordenação (14/12/2026); o 5.3 manda 2
 const grupoDe = (j) => j.grupoOrig || j.grupo;
-function subidasGrupo(T) {
-  const m = MUDANCAS_GRUPO[T] || {}, out = {};
-  Object.entries(m).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome).trim() === semAcento(nome).trim()); if (j && grupoDe(j) !== g) out[j.id] = g; });
+// mudanças de grupo da temporada T: as que o Admin marcou (config mudancas_grupo = { T: { id: grupo } }); sem nada salvo, vale a lista MUDANCAS_GRUPO
+function mapaMudancas(T) {
+  const cfg = (S.config.mudancas_grupo || {})[T];
+  if (cfg) return { ...cfg };
+  const out = {};
+  Object.entries(MUDANCAS_GRUPO[T] || {}).forEach(([nome, g]) => { const j = S.jogadores.find((x) => semAcento(x.nome).trim() === semAcento(nome).trim()); if (j) out[j.id] = g; });
   return out;
+}
+function subidasGrupo(T) {
+  const out = {};
+  Object.entries(mapaMudancas(T)).forEach(([id, g]) => { const j = porId(id); if (j && grupoDe(j) !== g) out[id] = g; });
+  return out;
+}
+// Admin muda o grupo: antes de rodar a temporada fica marcado pro ano que vem (vale no início); com a temporada rodando, muda na hora
+async function mudarGrupo(j, g) {
+  if (preTemporada()) {
+    const T = proxTemporada(), todos = { ...(S.config.mudancas_grupo || {}) }, m = mapaMudancas(T);
+    if (grupoDe(j) === g) delete m[j.id]; else m[j.id] = g;
+    todos[T] = m;
+    let r = await sb.from('config').delete().eq('chave', 'mudancas_grupo'); if (r.error) throw r.error;
+    r = await sb.from('config').insert({ chave: 'mudancas_grupo', valor: todos }); if (r.error) throw r.error;
+    return;
+  }
+  const r = await sb.from('jogadores').update({ grupo: g }).eq('id', j.id); if (r.error) throw r.error;
 }
 const mudancasGrupo = (T) => planoTemporada(T).mud;
 // como a temporada T começa: quem fica, quem sobe, quem desce e a ordem (que vira os pontos de partida, N pro 1º ... 1 pro último)
