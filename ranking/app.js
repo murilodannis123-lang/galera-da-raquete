@@ -1,9 +1,9 @@
 // Galera da Raquete · Ranking — app (PWA) ligado ao Supabase
-import * as M from './motor.js?v=20270102124002';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270102124002';
-import { REGULAMENTO } from './regulamento.js?v=20270102124002';
-import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270102124002';
-import { TERMOS, TERMOS_DATA } from './termos.js?v=20270102124002';
+import * as M from './motor.js?v=20270102124934';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20270102124934';
+import { REGULAMENTO } from './regulamento.js?v=20270102124934';
+import { PRIVACIDADE, PRIVACIDADE_DATA } from './privacidade.js?v=20270102124934';
+import { TERMOS, TERMOS_DATA } from './termos.js?v=20270102124934';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1879,7 +1879,7 @@ function heroFinal(ano, grupo, g) {
 // campeões do Finals de anos anteriores (passados pela coordenação): { ano: { A: 'Nome', B: 'Nome', C: 'Nome' } }
 // o ano atual vem sozinho dos jogos do app
 // campeões dos anos anteriores (null = ninguém lembra: aparece o "nos ajude a lembrar")
-const CAMPEOES_FINALS = { 2025: { A: 'Eduardo Mancino', B: 'Rafael Mata', C: 'Wesley Oliveira' }, 2024: { A: 'Dannis', B: 'Alan Claro', C: null } };
+const CAMPEOES_FINALS = { 2025: { A: 'Eduardo Mancino', B: 'Rafael Mata', C: 'Weslley Oliveira' }, 2024: { A: 'Dannis', B: 'Alan Claro', C: null } };
 const abasGruposFin = (aba) => `<div class="abas" role="tablist" style="grid-template-columns:1fr 1fr 1fr 1.25fr">
     ${['A', 'B', 'C'].map((g) => `<button class="aba" role="tab" aria-selected="${aba === g}" data-acao="abaFin" data-v="${g}">GRUPO ${g}</button>`).join('')}<button class="aba" role="tab" aria-selected="${aba === 'campeoes'}" data-acao="abaFin" data-v="campeoes">🏆 CAMPEÕES</button></div>`;
 // aba CAMPEÕES: campeão (e vice) de cada grupo, ano a ano
